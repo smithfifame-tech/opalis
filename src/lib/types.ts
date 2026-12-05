@@ -1,0 +1,102 @@
+/* Modèle de données OPALIS — identique au schéma SQL (supabase/migrations/001_schema.sql). */
+
+export type ProductType = 'ebook' | 'course' | 'document' | 'service';
+export type Role = 'customer' | 'admin' | 'superadmin';
+
+export interface User {
+  id: string; email: string; name: string; phone: string | null; password_hash: string; role: Role;
+  status: 'active' | 'blocked'; newsletter: boolean; avatar_seed: number; created_at: string; last_login_at: string | null;
+}
+
+export interface Category {
+  id: string; slug: string; name: string; description: string; kind: ProductType; sort: number; created_at: string;
+}
+
+export interface CurriculumModule { title: string; lessons: { title: string; duration: string }[] }
+export interface VideoChapter { title: string; start: number }
+export interface QA { q: string; a: string }
+
+export interface Product {
+  id: string; slug: string; type: ProductType; title: string; subtitle: string; description: string;
+  category_id: string | null; price: number; compare_at_price: number | null; currency: string;
+  cover_variant: number; badge: string | null; featured: boolean; bestseller: boolean;
+  status: 'published' | 'draft'; format: string | null; pages: number | null; duration: string | null;
+  level: 'Débutant' | 'Intermédiaire' | 'Avancé' | null; language: string;
+  features: string[]; includes: string[]; curriculum: CurriculumModule[]; faq: QA[];
+  file_path: string | null; file_name: string | null; video_chapters: VideoChapter[];
+  delivery_days: number | null; rating: number; reviews_count: number; sales_count: number;
+  created_at: string; updated_at: string;
+}
+
+export interface Review {
+  id: string; product_id: string; user_id: string | null; author: string; rating: number; title: string; body: string;
+  verified: boolean; status: 'published' | 'pending' | 'hidden'; created_at: string;
+}
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+export interface Order {
+  id: string; number: string; user_id: string | null; email: string; name: string; phone: string;
+  status: OrderStatus; payment_status: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+  subtotal: number; discount: number; total: number; currency: string; coupon_code: string | null;
+  affiliate_code: string | null; access_token: string; is_test: boolean; paid_at: string | null; created_at: string; updated_at: string;
+}
+export interface OrderItem {
+  id: string; order_id: string; product_id: string; title: string; type: ProductType; unit_price: number; quantity: number;
+}
+
+export interface PaymentTransaction {
+  id: string; public_id: string; order_id: string; provider: 'saspay' | 'test'; provider_tx_id: string | null;
+  checkout_url: string | null; status: 'created' | 'pending' | 'succeeded' | 'failed' | 'cancelled';
+  amount: number; currency: string; failure_reason: string | null; raw: unknown; created_at: string; updated_at: string;
+}
+
+export interface AccessCode {
+  id: string; code: string; order_id: string | null; product_id: string; email: string; user_id: string | null;
+  status: 'active' | 'redeemed' | 'revoked'; redeemed_at: string | null; created_at: string; note: string | null;
+}
+export interface Entitlement { id: string; user_id: string; product_id: string; order_id: string | null; source: 'purchase' | 'code' | 'admin'; created_at: string }
+export interface Progress { id: string; user_id: string; product_id: string; position: number; percent: number; updated_at: string }
+
+export interface Coupon {
+  id: string; code: string; type: 'percent' | 'fixed'; value: number; min_total: number; max_uses: number | null; uses: number;
+  expires_at: string | null; active: boolean; created_at: string;
+}
+export interface Promotion {
+  id: string; name: string; percent: number; product_ids: string[]; starts_at: string | null; ends_at: string | null; active: boolean; created_at: string;
+}
+export interface Affiliate {
+  id: string; name: string; email: string; code: string; commission_percent: number; clicks: number; conversions: number;
+  earnings: number; active: boolean; created_at: string;
+}
+export interface ServiceRequest {
+  id: string; service_id: string | null; name: string; email: string; phone: string | null; message: string; budget: string | null;
+  status: 'new' | 'in_progress' | 'done' | 'archived'; created_at: string;
+}
+export interface Ticket {
+  id: string; user_id: string | null; email: string; subject: string; status: 'open' | 'answered' | 'closed';
+  priority: 'low' | 'normal' | 'high'; created_at: string; updated_at: string;
+}
+export interface TicketMessage { id: string; ticket_id: string; author: 'customer' | 'admin'; body: string; created_at: string }
+export interface Notification { id: string; user_id: string; title: string; body: string; link: string | null; read: boolean; created_at: string }
+export interface EmailLog { id: string; to_email: string; subject: string; template: string; status: 'sent' | 'simulated' | 'failed'; error: string | null; created_at: string }
+export interface NewsletterSub { id: string; email: string; consent_at: string; created_at: string }
+export interface ContactMessage { id: string; name: string; email: string; subject: string; message: string; read: boolean; created_at: string }
+export interface Testimonial { id: string; name: string; role: string; body: string; rating: number; photo: string | null; featured: boolean; created_at: string }
+export interface Faq { id: string; question: string; answer: string; scope: 'general' | 'services' | 'contact' | 'payment'; sort: number; created_at: string }
+export interface WebhookEvent { id: string; provider: string; event_id: string; payload: unknown; processed_at: string | null; created_at: string }
+
+export interface StoreSettings {
+  store_name: string; tagline: string; contact_email: string; contact_phone: string; address: string;
+  currency: string; announcement: { enabled: boolean; text: string; link_label: string; link_href: string };
+  socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
+}
+export interface SettingsRow { id: string; data: StoreSettings; updated_at: string }
+
+export interface Tables {
+  users: User; categories: Category; products: Product; reviews: Review; orders: Order; order_items: OrderItem;
+  payment_transactions: PaymentTransaction; access_codes: AccessCode; entitlements: Entitlement; progress: Progress;
+  coupons: Coupon; promotions: Promotion; affiliates: Affiliate; service_requests: ServiceRequest; tickets: Ticket;
+  ticket_messages: TicketMessage; notifications: Notification; email_logs: EmailLog; newsletter: NewsletterSub;
+  contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
+}
+export type TableName = keyof Tables;

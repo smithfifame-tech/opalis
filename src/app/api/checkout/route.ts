@@ -1,0 +1,23 @@
+import { handle, readJson, str } from '@/lib/api';
+import { createOrder } from '@/lib/orders';
+import { initPayment } from '@/lib/payments';
+import { getCurrentUser } from '@/lib/auth';
+import { clientIp, HttpError, rateLimit } from '@/lib/security';
+import { store } from '@/lib/store';
+
+export const dynamic = 'force-dynamic';
+
+/** Crée la commande (prix recalculés côté serveur) puis ouvre la session de paiement. */
+export const POST = handle(async (req: Request) => {
+  if (!rateLimit(`co:${clientIp(req.headers)}`, 8, 60_000)) throw new HttpError(429, 'Trop de tentatives. Patientez une minute.');
+  const b = await readJson<Record<string, unknown>>(req);
+  const user = await getCurrentUser();
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30).map((i: { productId?: unknown; quantity?: unknown }) => ({ productId: str(i?.productId, 64), quantity: Number(i?.quantity) || 1 }));
+  const order = await createOrder({
+    items, couponCode: str(b.coupon, 40) || null, email: user?.email ?? str(b.email, 200), name: str(b.name, 120), phone: str(b.phone, 30),
+    acceptTerms: b.acceptTerms === true, userId: user?.id ?? null, affiliateCode: str(b.affiliate, 30) || null,
+  });
+  if (user && !user.phone) await store().update('users', { eq: { id: user.id } }, { phone: order.phone });
+  const pay = await initPayment(order);
+  return { orderNumber: order.number, token: order.access_token, redirectUrl: pay.redirectUrl, mode: pay.mode };
+});
