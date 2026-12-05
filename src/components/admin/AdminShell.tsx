@@ -42,7 +42,7 @@ export function AdminShell({ user, badges, demo, children }: { user: { name: str
             <ul className="mt-1.5 space-y-0.5">
               {g.items.map(([href, label, Icon]) => (
                 <li key={href}>
-                  <Link href={href} className={clsx('relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors', active(href) ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white')}>
+                  <Link href={href} className={clsx('relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-200', active(href) ? 'bg-white/10 text-white' : 'text-white/60 hover:translate-x-1 hover:bg-white/5 hover:text-white')}>
                     {active(href) && <motion.span layoutId="admin-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-violet-400" />}
                     <Icon size={16} />{label}
                     {badges[href] ? <span className="ml-auto rounded-full bg-violet px-1.5 text-[11px] font-semibold tabular">{badges[href]}</span> : null}

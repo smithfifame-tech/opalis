@@ -8,10 +8,11 @@ import { PageTitle } from '@/components/account/Shell';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { EmptyArt } from '@/components/illustrations/Art';
 import { StatusBadge } from '@/components/ui/Basics';
+import { SignupWelcome } from '@/components/marketing/SignupWelcome';
 
 export const metadata = { title: 'Mon espace' };
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ erreur?: string; bienvenue?: string }> }) {
   const [user, sp] = await Promise.all([requireUser(), searchParams]);
   const [lib, { rows: orders }, { rows: notifs }] = await Promise.all([
     getLibrary(user.id),
@@ -25,6 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      {sp.bienvenue && <SignupWelcome name={user.name} />}
       {sp.erreur === 'acces' && <p className="mb-6 rounded-md bg-ink px-4 py-3 text-sm text-white">Cette section est réservée aux administrateurs.</p>}
       <PageTitle title={`Bonjour ${user.name.split(' ')[0]}`} intro="Retrouvez vos contenus, vos commandes et votre progression." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -30,7 +30,7 @@ export function AuthClient({ next, initialMode, initialEmail, demo }: {
     setLoading(false);
     if (!r?.ok) { setErrors({ form: d?.error || 'Connexion impossible.' }); return; }
     toast({ kind: 'success', title: mode === 'register' ? 'Compte créé' : `Bonjour ${d.user.name.split(' ')[0]}` });
-    router.push(next ?? (d.user.role === 'customer' ? '/compte' : '/admin'));
+    router.push(mode === 'register' && !next ? '/compte?bienvenue=1' : next ?? (d.user.role === 'customer' ? '/compte' : '/admin'));
     router.refresh();
   }
 

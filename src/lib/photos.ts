@@ -2,6 +2,7 @@
 const u = (id: string, w = 1400, h?: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=80`;
 
 export const PHOTOS = {
+  hero: { src: u('photo-1604933762021-54a5858c9832', 2000, 1300), alt: 'Femme travaillant sur un ordinateur portable', credit: 'Daniel Thomas' },
   learner: { src: u('photo-1573496773780-0e1010b19882', 1200, 900), alt: 'Femme travaillant sur un ordinateur portable', credit: 'Christina @ wocintechchat.com' },
   headphones: { src: u('photo-1573495626973-cb9627497345', 1200, 900), alt: 'Personne suivant une formation avec un casque', credit: 'Christina @ wocintechchat.com' },
   laptop: { src: u('photo-1484807352052-23338990c6c6', 1200, 800), alt: 'Mains sur un clavier d’ordinateur portable', credit: 'Sergey Zolkin' },

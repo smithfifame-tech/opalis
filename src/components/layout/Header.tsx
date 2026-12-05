@@ -53,14 +53,14 @@ export function Header({ user }: { user: HeaderUser | null }) {
           <Link href="/" aria-label="OPALIS — accueil"><Logo /></Link>
           <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Navigation principale">
             <div className="group relative">
-              <Link href="/boutique" className={clsx('inline-flex items-center gap-1 rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', pathname === '/boutique' ? 'text-violet-deep font-medium' : 'text-ink')}>
+              <Link href="/boutique" aria-current={pathname === '/boutique' ? 'page' : undefined} className={clsx('nav-link inline-flex items-center gap-1 rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', pathname === '/boutique' ? 'text-violet-deep font-medium' : 'text-ink')}>
                 Boutique <ChevronDown size={14} className="transition-transform group-hover:rotate-180" />
               </Link>
-              <div className="invisible absolute left-0 top-full pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              <div className="invisible absolute left-0 top-full translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-focus-within:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                 <div className="grid w-[520px] grid-cols-2 gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-lift">
                   {MEGA.map((m) => (
-                    <Link key={m.label} href={m.href} className="flex gap-3 rounded-lg p-3 hover:bg-violet-50">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-violet-50 text-violet"><m.icon size={18} /></span>
+                    <Link key={m.label} href={m.href} className="group/item flex gap-3 rounded-lg p-3 transition-colors hover:bg-violet-50">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-violet-50 text-violet transition-all duration-300 group-hover/item:rotate-[-6deg] group-hover/item:bg-violet group-hover/item:text-white"><m.icon size={18} /></span>
                       <span><span className="block text-sm font-semibold text-ink">{m.label}</span><span className="text-xs text-neutral-500">{m.desc}</span></span>
                     </Link>
                   ))}
@@ -69,7 +69,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
               </div>
             </div>
             {NAV.slice(1).map((n) => (
-              <Link key={n.href} href={n.href} className={clsx('rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', active(n.href) ? 'text-violet-deep font-medium' : 'text-ink')}>{n.label}</Link>
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={clsx('nav-link rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', active(n.href) ? 'text-violet-deep font-medium' : 'text-ink')}>{n.label}</Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">

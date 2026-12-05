@@ -31,8 +31,12 @@ export default async function HomePage() {
   return (
     <>
       {/* 3 — HERO */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-violet-soft" />
+      <section className="relative isolate overflow-hidden">
+        <div className="hero-photo absolute inset-0 -z-20" aria-hidden>
+          <img src={PHOTOS.hero.src} alt="" className="h-full w-full animate-kenburns object-cover object-[70%_30%]" fetchPriority="high" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/85 via-white/80 to-white lg:bg-gradient-to-r lg:from-white lg:via-white/90 lg:to-white/25" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-white" />
         <div className="absolute inset-x-0 top-0 -z-10 h-[620px] grid-lines [mask-image:linear-gradient(to_bottom,black,transparent)]" />
         <div className="container grid items-center gap-12 pb-20 pt-12 md:pt-20 lg:grid-cols-[1.05fr_1fr] lg:pb-28">
           <div className="animate-fade-up">
@@ -49,7 +53,7 @@ export default async function HomePage() {
             </div>
             <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t hairline pt-8">
               {[['12 400+', 'apprenants'], ['4,8/5', 'note moyenne'], ['< 1 min', 'pour accéder']].map(([v, l]) => (
-                <div key={l}><dt className="sr-only">{l}</dt><dd className="text-2xl font-semibold tracking-tight text-violet-deep tabular md:text-3xl">{v}</dd><p className="mt-1 text-sm text-neutral-500">{l}</p></div>
+                <div key={l} className="transition-transform duration-300 hover:-translate-y-0.5"><dt className="sr-only">{l}</dt><dd className="text-2xl font-semibold tracking-tight text-violet-deep tabular md:text-3xl">{v}</dd><p className="mt-1 text-sm text-neutral-500">{l}</p></div>
               ))}
             </dl>
           </div>
@@ -68,8 +72,8 @@ export default async function HomePage() {
           ].map(([Icon, t, d], i) => {
             const I = Icon as typeof Lock;
             return (
-              <div key={i} className="flex items-start gap-4 px-2 py-8 lg:px-8">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-violet-50 text-violet"><I size={20} /></span>
+              <div key={i} className="group flex items-start gap-4 px-2 py-8 transition-colors duration-300 hover:bg-violet-50/50 lg:px-8">
+                <span className="icon-pop grid h-11 w-11 shrink-0 place-items-center rounded-md bg-violet-50 text-violet group-hover:bg-violet group-hover:text-white"><I size={20} /></span>
                 <div><p className="font-semibold text-ink">{t as string}</p><p className="mt-1 text-sm text-neutral-500">{d as string}</p></div>
               </div>
             );
@@ -185,7 +189,7 @@ export default async function HomePage() {
               <div className="absolute bottom-0 z-10 p-8 text-white"><p className="text-2xl font-semibold leading-tight">« Un cadrage précis, un planning tenu. »</p><p className="mt-2 text-sm text-white/70">Équipe prestations OPALIS</p></div>
             </div>
             {services.slice(0, 2).map((s) => (
-              <article key={s.id} className="card flex flex-col p-7">
+              <article key={s.id} className="group card card-hover flex flex-col p-7">
                 <span className="badge-violet w-fit">Livré en {s.delivery_days} jours</span>
                 <h3 className="mt-5 text-2xl font-semibold">{s.title}</h3>
                 <p className="mt-2 text-neutral-600">{s.subtitle}</p>
@@ -244,7 +248,7 @@ export default async function HomePage() {
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {testimonials.map((t, i) => (
               <Reveal key={t.id} delay={i * 0.05}>
-                <figure className="card flex h-full flex-col p-6">
+                <figure className="card card-hover flex h-full flex-col p-6">
                   <Rating value={t.rating} size={13} />
                   <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-ink">« {t.body} »</blockquote>
                   <figcaption className="mt-6 flex items-center gap-3 border-t hairline pt-5">
