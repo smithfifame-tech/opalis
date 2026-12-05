@@ -7,6 +7,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID || undefined,
   webpack(config) {
     config.resolve.alias = { ...(config.resolve.alias || {}), '@': path.join(root, 'src') };
     return config;

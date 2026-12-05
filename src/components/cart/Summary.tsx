@@ -8,21 +8,22 @@ import type { QuoteResult } from './useQuote';
 export function CouponField({ quote, coupon, setCoupon, loading }: { quote: QuoteResult | null; coupon: string; setCoupon: (c: string) => void; loading: boolean }) {
   const [value, setValue] = useState('');
   const applied = quote?.coupon?.ok ? quote.coupon : null;
+  const apply = () => { if (value.trim()) setCoupon(value.trim().toUpperCase()); };
   if (applied) return (
     <div className="flex items-center justify-between rounded-md bg-violet-50 px-3 py-2.5 text-sm">
       <span className="flex items-center gap-2 font-medium text-violet-deep"><Tag size={15} />{applied.code} appliqué</span>
-      <button onClick={() => setCoupon('')} className="text-neutral-500 hover:text-ink" aria-label="Retirer le code"><X size={15} /></button>
+      <button type="button" onClick={() => setCoupon('')} className="text-neutral-500 hover:text-ink" aria-label="Retirer le code"><X size={15} /></button>
     </div>
   );
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) setCoupon(value.trim().toUpperCase()); }}>
+    <div>
       <label htmlFor="coupon" className="field-label">Code promotionnel</label>
       <div className="flex gap-2">
-        <input id="coupon" value={value} onChange={(e) => setValue(e.target.value)} placeholder="BIENVENUE10" className="input uppercase" aria-invalid={!!(coupon && quote?.coupon && !quote.coupon.ok)} />
-        <button className="btn-outline shrink-0" disabled={loading}>{loading && coupon === value.toUpperCase() ? <Spinner /> : 'Appliquer'}</button>
+        <input id="coupon" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }} enterKeyHint="done" placeholder="BIENVENUE10" className="input uppercase" aria-invalid={!!(coupon && quote?.coupon && !quote.coupon.ok)} />
+        <button type="button" onClick={apply} className="btn-outline shrink-0" disabled={loading}>{loading && coupon === value.toUpperCase() ? <Spinner /> : 'Appliquer'}</button>
       </div>
       {coupon && quote?.coupon && !quote.coupon.ok && <p className="field-error" role="alert">{quote.coupon.message}</p>}
-    </form>
+    </div>
   );
 }
 
