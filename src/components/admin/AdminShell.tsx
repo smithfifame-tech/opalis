@@ -1,4 +1,5 @@
 'use client';
+import { LogoMark } from '@/components/ui/LogoMark';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -30,7 +31,7 @@ export function AdminShell({ user, badges, demo, children }: { user: { name: str
     <div className="flex h-full flex-col bg-ink text-white">
       <div className="flex h-16 items-center justify-between px-5">
         <Link href="/admin" className="flex items-center gap-2.5">
-          <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden><rect width="64" height="64" rx="14" fill="#fff" /><circle cx="32" cy="32" r="16" fill="none" stroke="#111" strokeWidth="6" /><circle cx="42" cy="22" r="7" fill="#6428C8" /></svg>
+          <LogoMark variant="white" size={28} />
           <span className="text-sm font-semibold tracking-[0.14em]">OPALIS</span><span className="rounded bg-violet px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Admin</span>
         </Link>
         <button onClick={() => setOpen(false)} className="rounded p-1.5 text-white/60 hover:text-white lg:hidden" aria-label="Fermer"><X size={18} /></button>

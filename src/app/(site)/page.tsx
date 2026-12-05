@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, Headphones, Lock, PlayCircle, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, CreditCard, Headphones, Lock, MousePointerClick, PlayCircle, Sparkles, Unlock, Zap } from 'lucide-react';
 import { HeroArt } from '@/components/illustrations/HeroArt';
 import { CategoryArt, ValueGlyph } from '@/components/illustrations/Art';
 import { BookMockup, VideoMockup } from '@/components/illustrations/Mockups';
@@ -12,6 +12,9 @@ import { NewsletterForm } from '@/components/home/Newsletter';
 import { getCategories, getFaqs, getTestimonials, productsWhere, typeCounts } from '@/lib/catalog';
 import { formatPrice, typeLabelPlural } from '@/lib/format';
 import { PHOTOS } from '@/lib/photos';
+import { CountUp } from '@/components/home/CountUp';
+import { Tilt } from '@/components/home/Tilt';
+import { LogoMark } from '@/components/ui/LogoMark';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +43,10 @@ export default async function HomePage() {
         <div className="absolute inset-x-0 top-0 -z-10 h-[620px] grid-lines [mask-image:linear-gradient(to_bottom,black,transparent)]" />
         <div className="container grid items-center gap-12 pb-20 pt-12 md:pt-20 lg:grid-cols-[1.05fr_1fr] lg:pb-28">
           <div className="animate-fade-up">
-            <p className="eyebrow"><Sparkles size={14} /> Plateforme de savoir numérique</p>
+            <p className="inline-flex items-center gap-2.5 rounded-full border border-violet-200 bg-white/80 py-1.5 pl-2 pr-4 text-[13px] font-medium text-violet-deep shadow-soft backdrop-blur">
+              <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-violet text-white"><span className="absolute inset-0 animate-ping rounded-full bg-violet opacity-40" /><Sparkles size={11} className="relative" /></span>
+              Plateforme de savoir numérique
+            </p>
             <h1 className="mt-6 text-display-xl text-violet-deep">
               Apprenez.<br />Créez.<br /><span className="text-ink">Développez</span> <span className="relative whitespace-nowrap text-violet">votre activité.<svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden><path d="M2 9 C 80 2, 220 2, 298 8" stroke="#6428C8" strokeWidth="3" fill="none" strokeLinecap="round" /></svg></span>
             </h1>
@@ -53,11 +59,11 @@ export default async function HomePage() {
             </div>
             <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t hairline pt-8">
               {[['12 400+', 'apprenants'], ['4,8/5', 'note moyenne'], ['< 1 min', 'pour accéder']].map(([v, l]) => (
-                <div key={l} className="transition-transform duration-300 hover:-translate-y-0.5"><dt className="sr-only">{l}</dt><dd className="text-2xl font-semibold tracking-tight text-violet-deep tabular md:text-3xl">{v}</dd><p className="mt-1 text-sm text-neutral-500">{l}</p></div>
+                <div key={l} className="transition-transform duration-300 hover:-translate-y-0.5"><dt className="sr-only">{l}</dt><dd className="text-2xl font-semibold tracking-tight text-violet-deep tabular md:text-3xl"><CountUp value={v} /></dd><p className="mt-1 text-sm text-neutral-500">{l}</p></div>
               ))}
             </dl>
           </div>
-          <HeroArt />
+          <Tilt className="hidden sm:block"><HeroArt /></Tilt>
         </div>
       </section>
 
@@ -81,6 +87,22 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Bandeau défilant des thématiques */}
+      {cats.length > 0 && (
+        <section aria-label="Thématiques" className="group relative overflow-hidden border-b hairline bg-white py-5">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white to-transparent" />
+          <div className="flex w-max animate-marquee gap-10 group-hover:[animation-play-state:paused]">
+            {[...cats, ...cats].map((c, i) => (
+              <Link key={i} href={`/boutique?categorie=${c.slug}`} aria-hidden={i >= cats.length || undefined} tabIndex={i >= cats.length ? -1 : undefined}
+                className="flex shrink-0 items-center gap-10 text-xl font-semibold tracking-tight text-neutral-300 transition-colors hover:text-violet-deep md:text-2xl">
+                {c.name}<LogoMark size={18} variant="color" className="opacity-60" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 5 — CATÉGORIES */}
       <section className="section">
         <div className="container">
@@ -102,6 +124,42 @@ export default async function HomePage() {
                 </Link>
               </Reveal>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* COMMENT ÇA MARCHE */}
+      <section className="section relative overflow-hidden border-t hairline">
+        <div className="container">
+          <SectionHeading eyebrow="Comment ça marche" title={<>Trois étapes,<br />moins de deux minutes.</>} align="center"
+            intro="Aucune carte bancaire nécessaire : vous payez avec votre compte Mobile Money et votre contenu s’ouvre aussitôt." />
+          <div className="relative grid gap-6 md:grid-cols-3">
+            <div aria-hidden className="absolute left-[16%] right-[16%] top-11 hidden h-px bg-gradient-to-r from-violet-200 via-violet to-violet-200 md:block" />
+            {[
+              [MousePointerClick, 'Choisissez', 'Parcourez ebooks, formations, documents et services. Ajoutez au panier en un clic.'],
+              [CreditCard, 'Payez en Mobile Money', 'MTN MoMo, Moov Money ou Celtiis Cash sur la page sécurisée SaaSPay. Le paiement est vérifié côté serveur.'],
+              [Unlock, 'Accédez immédiatement', 'Votre code unique arrive par e-mail et le contenu apparaît dans votre bibliothèque.'],
+            ].map(([Icon, t, d], i) => {
+              const I = Icon as typeof Lock;
+              return (
+                <Reveal key={i} delay={i * 0.12}>
+                  <div className="group relative flex h-full flex-col items-center rounded-xl border border-transparent p-6 text-center transition-all duration-300 hover:border-violet-100 hover:bg-white hover:shadow-lift">
+                    <span className="relative z-10 grid h-[88px] w-[88px] place-items-center rounded-full border border-violet-100 bg-white shadow-soft transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] group-hover:-translate-y-1 group-hover:scale-105">
+                      <span className="grid h-14 w-14 place-items-center rounded-full bg-violet-50 text-violet transition-colors duration-300 group-hover:bg-violet group-hover:text-white"><I size={24} /></span>
+                      <span className="absolute -right-1 -top-1 grid h-7 w-7 place-items-center rounded-full bg-ink font-mono text-xs font-semibold text-white">{i + 1}</span>
+                    </span>
+                    <h3 className="mt-6 text-xl font-semibold">{t as string}</h3>
+                    <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-neutral-600">{d as string}</p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+          <div className="mt-12 flex flex-col items-center gap-5">
+            <div className="flex flex-wrap justify-center gap-2">
+              {['MTN MoMo', 'Moov Money', 'Celtiis Cash'].map((m) => <span key={m} className="chip cursor-default">{m}</span>)}
+            </div>
+            <Link href="/boutique" className="btn-violet btn-lg">Commencer maintenant <ArrowRight size={18} /></Link>
           </div>
         </div>
       </section>

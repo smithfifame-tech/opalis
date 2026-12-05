@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   title: { default: 'OPALIS — Ebooks, formations et services numériques', template: '%s · OPALIS' },
   description: 'Ebooks, formations vidéo, documents et prestations pour apprendre, créer et développer votre activité. Paiement Mobile Money sécurisé, accès immédiat.',
   openGraph: { type: 'website', locale: 'fr_FR', siteName: 'OPALIS' },
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }] },
+  twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#351269', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 

@@ -1,15 +1,12 @@
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import clsx from 'clsx';
+import { LogoMark } from './LogoMark';
 
-export function Logo({ light = false, className = '' }: { light?: boolean; className?: string }) {
+export function Logo({ light = false, className = '', size = 32 }: { light?: boolean; className?: string; size?: number }) {
   return (
-    <span className={clsx('inline-flex items-center gap-2.5', className)}>
-      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden>
-        <rect width="64" height="64" rx="14" fill={light ? '#FFFFFF' : '#111111'} />
-        <circle cx="32" cy="32" r="16" fill="none" stroke={light ? '#111111' : '#FFFFFF'} strokeWidth="6" />
-        <circle cx="42" cy="22" r="7" fill="#6428C8" />
-      </svg>
+    <span className={clsx('group/logo inline-flex items-center gap-2.5', className)}>
+      <LogoMark variant={light ? 'white' : 'color'} size={size} className="transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] group-hover/logo:rotate-[22.5deg] group-hover/logo:scale-105" />
       <span className={clsx('text-[19px] font-semibold tracking-[0.14em]', light ? 'text-white' : 'text-ink')}>OPALIS</span>
     </span>
   );

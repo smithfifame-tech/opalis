@@ -31,7 +31,7 @@ export async function layout(title: string, body: string, cta?: { label: string;
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#F4F0FC;font-family:Helvetica,Arial,sans-serif;color:#111111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E6E6E8;border-radius:12px">
-<tr><td style="padding:28px 36px;border-bottom:1px solid #E6E6E8"><span style="font-size:18px;font-weight:700;letter-spacing:.08em;color:#351269">${esc(s.store_name)}</span></td></tr>
+<tr><td style="padding:24px 36px;border-bottom:1px solid #E6E6E8"><img src="${siteUrl()}/brand/opalis-symbole-color.png" width="30" height="30" alt="" style="vertical-align:middle;border:0;margin-right:10px"><span style="font-size:18px;font-weight:700;letter-spacing:.12em;color:#111111;vertical-align:middle">${esc(s.store_name)}</span></td></tr>
 <tr><td style="padding:36px">
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.2;color:#351269">${esc(title)}</h1>
 <div style="font-size:15px;line-height:1.65;color:#111111">${body}</div>
