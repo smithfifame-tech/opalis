@@ -6,6 +6,7 @@ import { PageTitle } from '@/components/account/Shell';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { EmptyArt } from '@/components/illustrations/Art';
 import { formatDate, typeLabel } from '@/lib/format';
+import { coverSrc } from '@/lib/media';
 
 export const metadata = { title: 'Bibliothèque' };
 
@@ -28,7 +29,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             const href = p.type === 'course' ? `/lecteur/video/${p.id}` : `/lecteur/ebook/${p.id}`;
             return (
               <article key={p.id} className="card flex gap-4 p-4">
-                <Link href={href} className="h-32 w-24 shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={p.cover_variant} title={p.title} type={p.type} className="h-full w-full" /></Link>
+                <Link href={href} className="h-32 w-24 shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="h-full w-full" /></Link>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="badge-violet w-fit">{typeLabel[p.type]}</span>
                   <p className="mt-2 line-clamp-2 font-semibold">{p.title}</p>

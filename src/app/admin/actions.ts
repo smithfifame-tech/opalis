@@ -7,8 +7,9 @@ import { slugify } from '@/lib/format';
 import { createManualCode, grantEntitlement, issueCodesForOrder, revokeEntitlement } from '@/lib/access';
 import { sendOrderPaidEmail, sendSimpleEmail } from '@/lib/emails';
 import { saveSettings } from '@/lib/settings';
-import { createSignedUpload, deleteStoredFile, uploadProductFile } from '@/lib/storage';
-import { saspayConfigured, saspaySessionStatus, settleTransaction } from '@/lib/payments';
+import { deleteStoredFile, uploadProductFile, verifyBlob } from '@/lib/storage';
+import { checkSaspaySetup, saspayConfig, saspayConfigured, saspaySessionStatus, settleTransaction, type SaspayConfig } from '@/lib/payments';
+import { getStoredPayment, saveStoredPayment } from '@/lib/secrets';
 import { isEmail } from '@/lib/security';
 import type { StoreSettings } from '@/lib/types';
 
@@ -138,7 +139,7 @@ export async function reverifyTransaction(publicId: string): Promise<AdminResult
   const tx = await store().findOne('payment_transactions', { public_id: publicId });
   if (!tx) return err('Transaction introuvable.');
   if (tx.provider !== 'saspay' || !tx.provider_tx_id) return err('Vérification disponible uniquement pour les transactions SaaSPay.');
-  if (!saspayConfigured()) return err('SaaSPay n’est pas configuré.');
+  if (!(await saspayConfigured())) return err('SaaSPay n’est pas configuré.');
   try {
     const s = await saspaySessionStatus(tx.provider_tx_id);
     const r = await settleTransaction(tx.public_id, { status: s.status, raw: s.raw, reason: s.status === 'failed' ? 'Session expirée ou annulée' : undefined });
@@ -187,24 +188,51 @@ export async function uploadFileAction(productId: string, _: AdminResult, fd: Fo
   await requireAdmin();
   const file = fd.get('file');
   if (!(file instanceof File) || !file.size) return err('Sélectionnez un fichier.');
-  if (file.size > 4 * 1024 * 1024) return err('Fichier > 4 Mo : utilisez l’envoi direct (Supabase configuré requis).');
+  if (file.size > 4 * 1024 * 1024) return err('Fichier > 4 Mo : le stockage des gros fichiers n’est pas activé.');
   const p = await store().get('products', productId); if (!p) return err('Produit introuvable.');
   const up = await uploadProductFile(productId, file);
   if (p.file_path && p.file_path !== up.path) await deleteStoredFile(p.file_path);
   await store().update('products', { eq: { id: productId } }, { file_path: up.path, file_name: up.name });
   revalidatePath('/admin', 'layout'); return ok(`Fichier « ${up.name} » enregistré dans le stockage privé.`);
 }
-export async function signedUploadAction(productId: string, fileName: string) {
+/** Rattache au produit un fichier envoyé directement par le navigateur dans le magasin privé. */
+export async function attachUploadedFile(productId: string, url: string, name: string): Promise<AdminResult> {
   await requireAdmin();
-  return createSignedUpload(productId, fileName);
+  const meta = await verifyBlob(url, `products/${productId}/`);
+  if (!meta) return err('Fichier introuvable dans le stockage.');
+  const p = await store().get('products', productId); if (!p) return err('Produit introuvable.');
+  const path = `blob:${url}`;
+  if (p.file_path && p.file_path !== path) await deleteStoredFile(p.file_path);
+  await store().update('products', { eq: { id: productId } }, { file_path: path, file_name: name.slice(0, 160) });
+  revalidatePath('/admin', 'layout'); return ok(`Fichier « ${name} » enregistré (${(meta.size / 1048576).toFixed(1)} Mo).`);
 }
-export async function attachUploadedFile(productId: string, path: string, name: string): Promise<AdminResult> {
+
+/* ── Photo de couverture ── */
+async function setCover(productId: string, ref: string | null) {
+  const p = await store().get('products', productId); if (!p) return err('Produit introuvable.');
+  if (p.cover_image && p.cover_image !== ref) await deleteStoredFile(p.cover_image);
+  await store().update('products', { eq: { id: productId } }, { cover_image: ref });
+  revalidatePath('/', 'layout');
+  return ok(ref ? 'Photo de couverture enregistrée.' : 'Photo retirée : l’illustration par défaut est de nouveau affichée.');
+}
+export async function attachCoverAction(productId: string, url: string): Promise<AdminResult> {
   await requireAdmin();
-  if (!path.startsWith(`products/${productId}/`)) return err('Chemin invalide.');
-  const p = await store().get('products', productId);
-  if (p?.file_path && p.file_path !== path) await deleteStoredFile(p.file_path);
-  await store().update('products', { eq: { id: productId } }, { file_path: path, file_name: name });
-  revalidatePath('/admin', 'layout'); return ok('Fichier attaché au produit.');
+  const meta = await verifyBlob(url, `covers/${productId}/`);
+  if (!meta || !meta.contentType.startsWith('image/')) return err('Image introuvable dans le stockage.');
+  return setCover(productId, `blob:${url}`);
+}
+export async function uploadCoverAction(productId: string, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const file = fd.get('file');
+  if (!(file instanceof File) || !file.size) return err('Sélectionnez une image.');
+  if (!file.type.startsWith('image/')) return err('Le fichier doit être une image (JPG, PNG ou WebP).');
+  if (file.size > 4 * 1024 * 1024) return err('Image trop lourde (4 Mo maximum).');
+  const up = await uploadProductFile(productId, file, 'covers');
+  return setCover(productId, up.path);
+}
+export async function removeCoverAction(productId: string): Promise<AdminResult> {
+  await requireAdmin();
+  return setCover(productId, null);
 }
 export async function saveChapters(productId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
   await requireAdmin();
@@ -285,4 +313,35 @@ export async function setAdminRole(userId: string, role: 'customer' | 'admin' | 
   if (role !== 'superadmin' && rows.length <= 1 && rows[0]?.id === userId) return err('Il doit rester au moins un super-administrateur.');
   await store().update('users', { eq: { id: userId } }, { role });
   revalidatePath('/admin/administrateurs'); return ok(role === 'customer' ? 'Droits d’administration retirés.' : 'Rôle mis à jour.');
+}
+
+/* ── Configuration SaaSPay (clés saisies par l’administrateur, conservées chiffrées) ── */
+export async function saveSaspayAction(_: AdminResult, fd: FormData): Promise<AdminResult> {
+  const u = await requireAdmin();
+  if (u.role !== 'superadmin' && u.role !== 'admin') return err('Accès refusé.');
+  if (process.env.SASPAY_SECRET_KEY) return err('Les clés sont définies dans les variables d’environnement Vercel : modifiez-les là-bas.');
+  const environment = fd.get('environment') === 'live' ? 'live' : 'sandbox';
+  const secretKey = String(fd.get('secret_key') ?? '').trim();
+  const webhookSecret = String(fd.get('webhook_secret') ?? '').trim();
+  if (secretKey && !/^sk_(live|test)_[A-Za-z0-9_-]{8,}$/.test(secretKey)) return err('Clé API invalide : elle commence par sk_live_ ou sk_test_.');
+  if (secretKey && !secretKey.startsWith(environment === 'live' ? 'sk_live_' : 'sk_test_')) return err(environment === 'live' ? 'En production, utilisez une clé sk_live_.' : 'En test, utilisez une clé sk_test_.');
+  if (webhookSecret && (webhookSecret.length < 16 || /\s/.test(webhookSecret))) return err('Secret de notification invalide : copiez-le tel quel depuis SaaSPay.');
+  const prev = await getStoredPayment();
+  if (!secretKey && prev.secretKey && prev.environment !== environment) return err('Vous changez d’environnement : collez la clé API correspondante.');
+  const cfg: SaspayConfig = { ...(await saspayConfig()), env: environment, secretKey: secretKey || prev.secretKey, webhookSecret: webhookSecret || prev.webhookSecret };
+  cfg.baseUrl = (process.env.SASPAY_API_BASE_URL || (environment === 'live' ? 'https://api.saspay.me/api/v1' : 'https://sandbox-api.saspay.me/api/v1')).replace(/\/$/, '');
+  if (cfg.secretKey) {
+    const check = await checkSaspaySetup(cfg);
+    if (!check.keyOk) return err(check.keyError ?? 'Clé refusée par SaaSPay.');
+  }
+  await saveStoredPayment({ environment, secretKey: secretKey || undefined, webhookSecret: webhookSecret || undefined });
+  revalidatePath('/admin', 'layout'); revalidatePath('/checkout');
+  return ok(cfg.secretKey && cfg.webhookSecret ? 'Configuration SaaSPay enregistrée et vérifiée.' : 'Enregistré. Il manque encore un élément pour activer les paiements réels.');
+}
+export async function clearSaspayAction(): Promise<AdminResult> {
+  await requireAdmin();
+  const prev = await getStoredPayment();
+  await saveStoredPayment({ environment: prev.environment, secretKey: null, webhookSecret: null });
+  revalidatePath('/admin', 'layout'); revalidatePath('/checkout');
+  return ok('Clés SaaSPay effacées.');
 }

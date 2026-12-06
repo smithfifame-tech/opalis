@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/Basics';
 import { store } from '@/lib/store';
 import { formatPrice, typeLabel } from '@/lib/format';
 import { deleteRecord } from '../actions';
+import { coverSrc } from '@/lib/media';
 
 export const metadata = { title: 'Produits' };
 
@@ -21,7 +22,7 @@ export default async function ProductsAdmin() {
         rows={rows.map((p) => ({
           id: p.id, filter: p.type, search: `${p.title} ${p.slug}`,
           cells: [
-            <Link key="t" href={`/admin/produits/${p.id}`} className="flex items-center gap-3 font-medium hover:text-violet"><span className="h-11 w-8 shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={p.cover_variant} title={p.title} type={p.type} className="h-full w-full" /></span><span className="max-w-[260px] truncate">{p.title}</span></Link>,
+            <Link key="t" href={`/admin/produits/${p.id}`} className="flex items-center gap-3 font-medium hover:text-violet"><span className="h-11 w-8 shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="h-full w-full" /></span><span className="max-w-[260px] truncate">{p.title}</span></Link>,
             typeLabel[p.type], cats.find((c) => c.id === p.category_id)?.name ?? '—',
             <span key="p" className="tabular">{formatPrice(p.price)}</span>, <span key="s" className="tabular">{p.sales_count}</span>,
             p.type === 'service' ? <span key="f" className="text-neutral-400">n/a</span> : p.file_path ? <span key="f" className="badge-violet">Oui</span> : <span key="f" className="badge-ink">Manquant</span>,

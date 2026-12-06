@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { CartItem } from './CartProvider';
 
-export interface QuoteLine { productId: string; title: string; slug: string; type: string; coverVariant: number; quantity: number; unitPrice: number; compareAt: number | null; lineTotal: number }
+export interface QuoteLine { productId: string; title: string; slug: string; type: string; coverVariant: number; coverImage?: string | null; quantity: number; unitPrice: number; compareAt: number | null; lineTotal: number }
 export interface QuoteResult { lines: QuoteLine[]; subtotal: number; discount: number; total: number; coupon: { code: string; ok: boolean; message: string } | null }
 
 const COUPON_KEY = 'opalis.coupon';

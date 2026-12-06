@@ -19,7 +19,7 @@ export interface QA { q: string; a: string }
 export interface Product {
   id: string; slug: string; type: ProductType; title: string; subtitle: string; description: string;
   category_id: string | null; price: number; compare_at_price: number | null; currency: string;
-  cover_variant: number; badge: string | null; featured: boolean; bestseller: boolean;
+  cover_variant: number; cover_image: string | null; badge: string | null; featured: boolean; bestseller: boolean;
   status: 'published' | 'draft'; format: string | null; pages: number | null; duration: string | null;
   level: 'Débutant' | 'Intermédiaire' | 'Avancé' | null; language: string;
   features: string[]; includes: string[]; curriculum: CurriculumModule[]; faq: QA[];

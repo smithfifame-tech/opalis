@@ -10,5 +10,5 @@ export const POST = handle(async (req: Request) => {
   const { code } = await readJson<{ code?: string }>(req);
   const r = await redeemCode(user, str(code, 40));
   const reader = r.product.type === 'course' ? `/lecteur/video/${r.product.id}` : `/lecteur/ebook/${r.product.id}`;
-  return { product: { id: r.product.id, title: r.product.title, type: r.product.type, cover_variant: r.product.cover_variant }, already: r.already, href: reader };
+  return { product: { id: r.product.id, title: r.product.title, type: r.product.type, cover_variant: r.product.cover_variant, cover_image: r.product.cover_image }, already: r.already, href: reader };
 });

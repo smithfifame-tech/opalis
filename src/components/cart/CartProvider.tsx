@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-export interface CartItem { productId: string; slug: string; title: string; type: string; price: number; coverVariant: number; quantity: number }
+export interface CartItem { productId: string; slug: string; title: string; type: string; price: number; coverVariant: number; coverImage?: string | null; quantity: number }
 interface Ctx {
   items: CartItem[]; count: number; ready: boolean; open: boolean; setOpen: (o: boolean) => void;
   add: (i: Omit<CartItem, 'quantity'>, qty?: number) => void; remove: (id: string) => void; setQty: (id: string, q: number) => void; clear: () => void; has: (id: string) => boolean;

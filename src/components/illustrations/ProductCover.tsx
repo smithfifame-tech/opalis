@@ -25,7 +25,9 @@ function Pattern({ n, t }: { n: number; t: Theme }) {
 
 const label: Record<string, string> = { ebook: 'EBOOK', course: 'FORMATION', document: 'DOCUMENT', service: 'SERVICE' };
 
-export function ProductCover({ variant, title, type, className = '' }: { variant: number; title: string; type: string; className?: string }) {
+export function ProductCover({ variant, title, type, className = '', image }: { variant: number; title: string; type: string; className?: string; image?: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (image) return <img src={image} alt={`Couverture : ${title}`} loading="lazy" decoding="async" className={`aspect-[3/4] bg-violet-50 object-cover ${className}`} />;
   const t = THEMES[(variant + Math.floor(variant / 8)) % THEMES.length];
   const words = title.split(' ');
   const lines: string[] = [];

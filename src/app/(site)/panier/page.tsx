@@ -42,7 +42,7 @@ export default function CartPage() {
                 return (
                   <li key={i.productId} className="grid grid-cols-[72px_1fr] gap-4 py-6 md:grid-cols-[1fr_120px_140px_40px] md:items-center">
                     <div className="flex gap-4 md:col-span-1 col-span-2">
-                      <Link href={`/produit/${i.slug}`} className="h-24 w-[72px] shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={i.coverVariant} title={i.title} type={i.type} className="h-full w-full" /></Link>
+                      <Link href={`/produit/${i.slug}`} className="h-24 w-[72px] shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={i.coverVariant} image={i.coverImage} title={i.title} type={i.type} className="h-full w-full" /></Link>
                       <div className="min-w-0">
                         <span className="badge-violet">{typeLabel[i.type]}</span>
                         <Link href={`/produit/${i.slug}`} className="mt-2 block font-semibold hover:text-violet">{i.title}</Link>

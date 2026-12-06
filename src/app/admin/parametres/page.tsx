@@ -4,7 +4,7 @@ import { AdminForm } from '@/components/admin/Forms';
 import { ResourceManager } from '@/components/admin/ResourceManager';
 import { Tabs } from '@/components/ui/Interactive';
 import { getSettings, siteUrl } from '@/lib/settings';
-import { getPaymentMode, saspayConfig, saspayConfigured } from '@/lib/payments';
+import { getPaymentMode, isSaspayReady, saspayConfig } from '@/lib/payments';
 import { isPostgresConfigured, isSupabaseConfigured, store } from '@/lib/store';
 import { RESOURCES } from '@/lib/admin/resources';
 import { adminOptions } from '@/lib/admin/data';
@@ -21,7 +21,7 @@ const Status = ({ ok, label, hint }: { ok: boolean; label: string; hint: string 
 
 export default async function SettingsAdmin() {
   const [s, mode, { rows: faqs }, { rows: testimonials }, options] = await Promise.all([getSettings(), getPaymentMode(), store().list('faqs', { order: { column: 'sort' } }), store().list('testimonials'), adminOptions()]);
-  const cfg = saspayConfig();
+  const cfg = await saspayConfig(); const ready = isSaspayReady(cfg);
   return (
     <>
       <AdminTitle title="Paramètres" intro="Boutique, bandeau d’annonce, paiement, contenus administrables." />
@@ -56,7 +56,7 @@ export default async function SettingsAdmin() {
               <ul className="mt-4 space-y-3">
                 <Status ok={isPostgresConfigured() || isSupabaseConfigured()} label="Base de données PostgreSQL (Supabase)" hint={isPostgresConfigured() ? `Connexion directe, schéma « ${process.env.DATABASE_SCHEMA || 'opalis'} »` : isSupabaseConfigured() ? `API Supabase, schéma « ${process.env.SUPABASE_SCHEMA || 'public'} »` : 'Mode démo : données en mémoire (réinitialisées au redémarrage).'} />
                 <Status ok={isSupabaseConfigured()} label="Supabase Storage (bucket privé)" hint={isSupabaseConfigured() ? `Bucket « ${process.env.SUPABASE_BUCKET || 'private-content'} », URL signées de 2 min` : 'Non configuré : fichiers ≤ 4 Mo conservés en base privée. Ajoutez SUPABASE_SERVICE_ROLE_KEY pour les vidéos lourdes.'} />
-                <Status ok={saspayConfigured()} label={`SaaSPay — ${cfg.env === 'live' ? 'production' : 'sandbox'}`} hint={saspayConfigured() ? `API ${cfg.baseUrl}` : `Mode actuel : ${mode === 'test' ? 'test (simulé)' : 'paiement fermé'}. Ajoutez SASPAY_SECRET_KEY et SASPAY_WEBHOOK_SECRET.`} />
+                <Status ok={ready} label={`SaaSPay — ${cfg.env === 'live' ? 'production' : 'sandbox'}`} hint={ready ? `API ${cfg.baseUrl}` : `Mode actuel : ${mode === 'test' ? 'test (simulé)' : 'paiement fermé'}. Renseignez vos clés dans Paiements → Configuration SaaSPay.`} />
                 <Status ok={Boolean(process.env.RESEND_API_KEY)} label="E-mails (Resend)" hint={process.env.RESEND_API_KEY ? `Expéditeur : ${process.env.EMAIL_FROM}` : 'Simulation : e-mails journalisés sans envoi.'} />
                 <Status ok={Boolean(process.env.AUTH_SECRET)} label="Secret de session" hint={process.env.AUTH_SECRET ? 'AUTH_SECRET défini.' : 'Définissez AUTH_SECRET (32+ caractères) en production.'} />
               </ul>

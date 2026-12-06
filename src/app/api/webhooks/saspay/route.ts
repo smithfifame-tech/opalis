@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { store } from '@/lib/store';
-import { recordWebhookEvent, saspayConfig, saspayConfigured, saspayVerifyPayment, settleTransaction, verifySignature } from '@/lib/payments';
+import { isSaspayReady, recordWebhookEvent, saspayConfig, saspayVerifyPayment, settleTransaction, verifySignature } from '@/lib/payments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,10 +11,11 @@ export const dynamic = 'force-dynamic';
  * (GET /payments/{id}/verify/) avant toute mise à jour : un faux message ne peut rien valider.
  */
 export async function POST(req: Request) {
-  if (!saspayConfigured()) return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 503 });
+  const cfg = await saspayConfig();
+  if (!isSaspayReady(cfg)) return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 503 });
   const raw = await req.text();
   if (raw.length > 256 * 1024) return NextResponse.json({ ok: false }, { status: 413 });
-  const signed = verifySignature(saspayConfig().webhookSecret, raw, req.headers.get('x-webhook-signature'), req.headers.get('x-webhook-timestamp'));
+  const signed = verifySignature(cfg.webhookSecret, raw, req.headers.get('x-webhook-signature'), req.headers.get('x-webhook-timestamp'));
   if (!signed) return NextResponse.json({ ok: false, error: 'bad_signature' }, { status: 401 });
 
   let event: { event?: string; data?: { id?: string; status?: string; type?: string } };

@@ -29,7 +29,7 @@ const productFields: FieldDef[] = [
   { name: 'duration', label: 'Durée', type: 'text', placeholder: '9 h 30' },
   { name: 'level', label: 'Niveau', type: 'select', options: [{ value: '', label: '—' }, { value: 'Débutant', label: 'Débutant' }, { value: 'Intermédiaire', label: 'Intermédiaire' }, { value: 'Avancé', label: 'Avancé' }] },
   { name: 'delivery_days', label: 'Délai (jours, services)', type: 'number', min: 0 },
-  { name: 'cover_variant', label: 'Variante de couverture (0–15)', type: 'number', min: 0, max: 15 },
+  { name: 'cover_variant', label: 'Illustration par défaut (0–15), affichée sans photo de couverture', type: 'number', min: 0, max: 15 },
   { name: 'features', label: 'Caractéristiques (une par ligne)', type: 'list', colSpan: 2 },
   { name: 'includes', label: 'Contenu inclus (une par ligne)', type: 'list', colSpan: 2 },
   { name: 'curriculum', label: 'Programme (JSON)', type: 'json', colSpan: 2, hint: '[{"title":"Module","lessons":[{"title":"Leçon","duration":"10:00"}]}]' },

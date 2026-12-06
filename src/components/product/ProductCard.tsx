@@ -5,8 +5,9 @@ import { Price, Rating } from '../ui/Basics';
 import { AddToCartButton } from '../cart/CartButtons';
 import { typeLabel } from '@/lib/format';
 import type { ProductView } from '@/lib/catalog';
+import { coverSrc } from '@/lib/media';
 
-export const cartPayload = (p: ProductView) => ({ productId: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant });
+export const cartPayload = (p: ProductView) => ({ productId: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) });
 
 export function ProductCard({ p, priority = false }: { p: ProductView; priority?: boolean }) {
   const meta = p.type === 'course' ? [PlayCircle, p.duration] : p.type === 'service' ? [Clock, p.delivery_days ? `${p.delivery_days} jours` : null] : [FileText, p.pages ? `${p.pages} pages` : p.format];
@@ -15,7 +16,7 @@ export function ProductCard({ p, priority = false }: { p: ProductView; priority?
     <article className="group card card-hover relative flex flex-col overflow-hidden" data-priority={priority || undefined}>
       <Link href={`/produit/${p.slug}`} className="relative block overflow-hidden bg-violet-50 p-6 pb-0" aria-label={p.title}>
         <div className="mx-auto aspect-[3/4] w-[72%] overflow-hidden rounded-t-sm shadow-[0_18px_40px_-18px_rgba(53,18,105,.55)] transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
-          <ProductCover variant={p.cover_variant} title={p.title} type={p.type} className="h-full w-full" />
+          <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="h-full w-full" />
         </div>
         <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
           <span className="badge bg-white text-ink shadow-soft">{typeLabel[p.type]}</span>

@@ -3,38 +3,38 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { useActionState, useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { createClient } from '@supabase/supabase-js';
-import { attachUploadedFile, signedUploadAction, uploadFileAction } from '@/app/admin/actions';
+import { upload } from '@vercel/blob/client';
+import { attachUploadedFile, uploadFileAction } from '@/app/admin/actions';
 import { Spinner } from '../ui/Basics';
 import { useToast } from '../ui/Toast';
 
-/** Envoi d'un fichier vers le stockage PRIVÉ.
- *  - Supabase configuré : envoi direct navigateur → bucket via URL signée (gros fichiers, vidéos).
- *  - Sinon : envoi via Server Action (≤ 4 Mo, mode démo). */
+const cleanName = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-80) || 'fichier';
+
+/** Envoi d'un fichier protégé (ebook, vidéo, document).
+ *  - Stockage privé Vercel actif : envoi direct navigateur → stockage, par morceaux, avec progression (vidéos lourdes).
+ *  - Sinon : envoi via le serveur (≤ 4 Mo). */
 export function FileUploader({ productId, current, accept, direct }: { productId: string; current: string | null; accept: string; direct: boolean }) {
   const toast = useToast(); const router = useRouter();
   const [state, formAction] = useActionState(uploadFileAction.bind(null, productId), null);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<string>('');
+  const [pct, setPct] = useState(0);
   useEffect(() => {
     if (state?.error) toast({ kind: 'error', title: 'Envoi impossible', description: state.error });
     if (state?.ok) { toast({ kind: 'success', title: state.message ?? 'Fichier enregistré' }); router.refresh(); }
   }, [state, toast, router]);
 
   async function directUpload(file: File) {
-    setBusy(true); setProgress('Préparation…');
+    setBusy(true); setPct(0);
     try {
-      const s = await signedUploadAction(productId, file.name);
-      if (!s) throw new Error('Stockage indisponible.');
-      setProgress(`Envoi de ${(file.size / 1048576).toFixed(1)} Mo…`);
-      const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-      const { error } = await sb.storage.from(process.env.NEXT_PUBLIC_SUPABASE_BUCKET || 'private-content').uploadToSignedUrl(s.path, s.token, file, { contentType: file.type || undefined });
-      if (error) throw new Error(error.message);
-      const r = await attachUploadedFile(productId, s.path, file.name);
+      const blob = await upload(`products/${productId}/${cleanName(file.name)}`, file, {
+        access: 'private', handleUploadUrl: '/api/admin/blob', contentType: file.type || undefined,
+        multipart: file.size > 20 * 1024 * 1024, onUploadProgress: (e) => setPct(Math.round(e.percentage)),
+      });
+      const r = await attachUploadedFile(productId, blob.url, file.name);
       if (r?.error) throw new Error(r.error);
-      toast({ kind: 'success', title: 'Fichier envoyé dans le stockage privé' }); router.refresh();
+      toast({ kind: 'success', title: r?.message ?? 'Fichier envoyé' }); router.refresh();
     } catch (e) { toast({ kind: 'error', title: 'Envoi impossible', description: (e as Error).message }); }
-    finally { setBusy(false); setProgress(''); }
+    finally { setBusy(false); setPct(0); }
   }
 
   return (
@@ -43,15 +43,18 @@ export function FileUploader({ productId, current, accept, direct }: { productId
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-violet-50 text-violet"><Lock size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Fichier protégé</p>
-          {current ? <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-neutral-600"><CheckCircle2 size={14} className="text-violet" />{current}</p> : <p className="text-sm text-neutral-500">Aucun fichier. Les clients verront « contenu en cours de mise en ligne ».</p>}
-          <p className="mt-1 text-xs text-neutral-500">{direct ? 'Envoi direct vers le bucket Supabase privé (gros fichiers acceptés).' : 'Fichiers ≤ 4 Mo, stockés en base privée. Ajoutez SUPABASE_SERVICE_ROLE_KEY pour activer le bucket privé (vidéos lourdes).'}</p>
+          {current ? <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-neutral-600"><CheckCircle2 size={14} className="shrink-0 text-violet" /><span className="truncate">{current.startsWith('blob:') ? 'Fichier enregistré' : current}</span></p> : <p className="text-sm text-neutral-500">Aucun fichier. Les clients verront « contenu en cours de mise en ligne ».</p>}
+          <p className="mt-1 text-xs text-neutral-500">{direct ? 'Stockage privé : seuls les acheteurs y accèdent. Vidéos jusqu’à 2 Go.' : 'Fichiers ≤ 4 Mo (stockage des gros fichiers non activé).'}</p>
         </div>
       </div>
       {direct ? (
-        <label className="btn-outline btn-sm mt-4 cursor-pointer">
-          {busy ? <><Spinner size={14} />{progress}</> : <><FileUp size={15} />Choisir un fichier</>}
-          <input type="file" accept={accept} className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) directUpload(f); e.target.value = ''; }} />
-        </label>
+        <div className="mt-4">
+          <label className={`btn-outline btn-sm cursor-pointer ${busy ? 'pointer-events-none opacity-70' : ''}`}>
+            {busy ? <><Spinner size={14} />Envoi… {pct} %</> : <><FileUp size={15} />{current ? 'Remplacer le fichier' : 'Choisir un fichier'}</>}
+            <input type="file" accept={accept} className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) directUpload(f); e.target.value = ''; }} />
+          </label>
+          {busy && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-violet-50"><div className="h-full rounded-full bg-violet transition-[width] duration-300" style={{ width: `${pct}%` }} /></div>}
+        </div>
       ) : (
         <form action={formAction} className="mt-4 flex flex-wrap items-center gap-2">
           <input type="file" name="file" accept={accept} required className="text-sm file:mr-3 file:rounded-md file:border file:border-ink file:bg-white file:px-3 file:py-1.5 file:text-sm" />

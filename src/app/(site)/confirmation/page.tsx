@@ -9,6 +9,7 @@ import { refreshOrderPayment } from '@/lib/payments';
 import { formatDateTime, formatPrice, typeLabel } from '@/lib/format';
 import { store } from '@/lib/store';
 import { AutoRefresh, ClearCart, CopyCode, RetryPayment } from './ConfirmationClient';
+import { coverSrc } from '@/lib/media';
 
 export const metadata: Metadata = { title: 'Confirmation de commande', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -79,7 +80,7 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
               return (
                 <li key={it.id} className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center">
                   <div className="flex flex-1 items-center gap-4">
-                    <div className="h-16 w-12 shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={p?.cover_variant ?? 0} title={it.title} type={it.type} className="h-full w-full" /></div>
+                    <div className="h-16 w-12 shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={p?.cover_variant ?? 0} image={coverSrc(p)} title={it.title} type={it.type} className="h-full w-full" /></div>
                     <div><p className="font-medium">{it.title}</p><p className="text-sm text-neutral-500">{typeLabel[it.type]} · {formatPrice(it.unit_price * it.quantity)}</p></div>
                   </div>
                   {it.type === 'service' ? <span className="badge-violet">Un expert vous contacte sous 24 h</span> : code ? <CopyCode code={code.code} /> : null}

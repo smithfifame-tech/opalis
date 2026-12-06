@@ -3,12 +3,12 @@ import clsx from 'clsx';
 
 /* Mockups réalistes : livre en volume, smartphone, lecteur vidéo. */
 
-export function BookMockup({ variant, title, type = 'ebook', className = '', tilt = true }: { variant: number; title: string; type?: string; className?: string; tilt?: boolean }) {
+export function BookMockup({ variant, title, type = 'ebook', className = '', tilt = true, image }: { variant: number; title: string; type?: string; className?: string; tilt?: boolean; image?: string | null }) {
   return (
     <div className={clsx('relative [perspective:1400px]', className)}>
       <div className={clsx('relative aspect-[3/4] transition-transform duration-700 [transform-style:preserve-3d]', tilt && '[transform:rotateY(-22deg)_rotateX(4deg)] hover:[transform:rotateY(-8deg)_rotateX(2deg)]')}>
         <div className="absolute inset-0 overflow-hidden rounded-r-md rounded-l-[3px] shadow-[18px_24px_40px_-12px_rgba(17,17,17,.45)]">
-          <ProductCover variant={variant} title={title} type={type} className="h-full w-full" />
+          <ProductCover variant={variant} title={title} type={type} image={image} className="h-full w-full" />
           <div className="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/35 via-white/10 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/15" />
         </div>
@@ -57,7 +57,7 @@ export function PhoneLibraryScreen() {
   );
 }
 
-export function VideoMockup({ title, variant = 6, className = '' }: { title: string; variant?: number; className?: string }) {
+export function VideoMockup({ title, variant = 6, className = '', image }: { title: string; variant?: number; className?: string; image?: string | null }) {
   return (
     <div className={clsx('overflow-hidden rounded-xl border border-white/10 bg-ink shadow-[0_40px_80px_-30px_rgba(17,17,17,.6)]', className)}>
       <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
@@ -66,9 +66,20 @@ export function VideoMockup({ title, variant = 6, className = '' }: { title: str
       </div>
       <div className="grid grid-cols-[1fr_auto]">
         <div className="relative aspect-video bg-violet-radial">
-          <div className="absolute inset-0 grid-lines opacity-40" />
-          <div className="absolute left-6 top-6 text-[11px] uppercase tracking-[0.2em] text-violet-200">Module 2 · Leçon 4</div>
-          <div className="absolute left-6 bottom-12 max-w-[70%] text-xl font-semibold text-white md:text-2xl">Composants & variantes</div>
+          {image ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
+              <div className="absolute left-6 bottom-12 max-w-[75%] text-xl font-semibold text-white md:text-2xl">{title}</div>
+            </>
+          ) : (
+            <>
+              <div className="absolute inset-0 grid-lines opacity-40" />
+              <div className="absolute left-6 top-6 text-[11px] uppercase tracking-[0.2em] text-violet-200">Module 2 · Leçon 4</div>
+              <div className="absolute left-6 bottom-12 max-w-[70%] text-xl font-semibold text-white md:text-2xl">Composants & variantes</div>
+            </>
+          )}
           <div className="absolute inset-0 grid place-items-center">
             <span className="grid h-16 w-16 place-items-center rounded-full bg-white/95 shadow-glow"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#111" /></svg></span>
           </div>
@@ -80,7 +91,7 @@ export function VideoMockup({ title, variant = 6, className = '' }: { title: str
               <span className={clsx('h-1.5 w-1.5 rounded-full', i < 2 ? 'bg-violet-300' : i === 2 ? 'bg-white' : 'bg-white/20')} />{c}
             </div>
           ))}
-          <div className="mt-3 overflow-hidden rounded-md"><ProductCover variant={variant} title={title} type="course" className="h-20 w-full" /></div>
+          <div className="mt-3 overflow-hidden rounded-md"><ProductCover variant={variant} title={title} type="course" image={image} className="h-20 w-full" /></div>
         </div>
       </div>
     </div>

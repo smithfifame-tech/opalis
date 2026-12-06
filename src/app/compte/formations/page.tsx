@@ -5,6 +5,7 @@ import { getLibrary } from '@/lib/access';
 import { PageTitle } from '@/components/account/Shell';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { CategoryArt } from '@/components/illustrations/Art';
+import { coverSrc } from '@/lib/media';
 
 export const metadata = { title: 'Mes formations' };
 
@@ -26,7 +27,7 @@ export default async function MyCourses() {
             const pct = progress?.percent ?? 0;
             return (
               <article key={p.id} className="card grid gap-5 p-5 md:grid-cols-[96px_1fr_auto] md:items-center">
-                <div className="h-32 w-24 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={p.cover_variant} title={p.title} type="course" className="h-full w-full" /></div>
+                <div className="h-32 w-24 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type="course" className="h-full w-full" /></div>
                 <div>
                   <p className="text-lg font-semibold">{p.title}</p>
                   <p className="mt-1 flex flex-wrap gap-4 text-sm text-neutral-500"><span className="flex items-center gap-1"><Clock size={14} />{p.duration}</span><span>{lessons} leçons</span><span>{p.level}</span></p>

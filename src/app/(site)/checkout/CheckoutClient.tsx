@@ -124,7 +124,7 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
               <ul className="max-h-72 divide-y divide-neutral-100 overflow-y-auto px-6">
                 {(quote?.lines ?? []).map((l) => (
                   <li key={l.productId} className="flex items-center gap-4 py-4">
-                    <div className="h-14 w-[42px] shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={l.coverVariant} title={l.title} type={l.type} className="h-full w-full" /></div>
+                    <div className="h-14 w-[42px] shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={l.coverVariant} image={l.coverImage} title={l.title} type={l.type} className="h-full w-full" /></div>
                     <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{l.title}</p><p className="text-xs text-neutral-500">Qté {l.quantity}</p></div>
                     <span className="text-sm font-medium tabular">{formatPrice(l.lineTotal)}</span>
                   </li>

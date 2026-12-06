@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { store } from './store';
 import { HttpError, safeEqual, sha256 } from './security';
 import { getSettings, siteUrl } from './settings';
+import { getStoredPayment } from './secrets';
 import type { Order } from './types';
 
 /* ==========================================================================
@@ -19,32 +20,39 @@ import type { Order } from './types';
 export type PaymentMode = 'saspay' | 'test' | 'none';
 type ProviderStatus = 'succeeded' | 'failed' | 'pending';
 
-export function saspayConfig() {
-  const env = (process.env.SASPAY_ENVIRONMENT === 'live' ? 'live' : 'sandbox') as 'live' | 'sandbox';
+export interface SaspayConfig { env: 'live' | 'sandbox'; baseUrl: string; secretKey: string; webhookSecret: string; source: 'env' | 'admin' | 'none' }
+
+/** Configuration SaaSPay : variables d'environnement prioritaires, sinon clés saisies dans l'administration (chiffrées). */
+export async function saspayConfig(): Promise<SaspayConfig> {
+  const fromEnv = Boolean(process.env.SASPAY_SECRET_KEY);
+  const stored = fromEnv ? null : await getStoredPayment();
+  const env = ((fromEnv ? process.env.SASPAY_ENVIRONMENT : stored?.environment) === 'live' ? 'live' : 'sandbox') as 'live' | 'sandbox';
+  const secretKey = fromEnv ? process.env.SASPAY_SECRET_KEY || '' : stored?.secretKey || '';
   return {
     env,
     baseUrl: (process.env.SASPAY_API_BASE_URL || (env === 'live' ? 'https://api.saspay.me/api/v1' : 'https://sandbox-api.saspay.me/api/v1')).replace(/\/$/, ''),
-    secretKey: process.env.SASPAY_SECRET_KEY || '',
-    webhookSecret: process.env.SASPAY_WEBHOOK_SECRET || '',
+    secretKey,
+    webhookSecret: fromEnv ? process.env.SASPAY_WEBHOOK_SECRET || '' : stored?.webhookSecret || '',
+    source: fromEnv ? 'env' : secretKey ? 'admin' : 'none',
   };
 }
-export function saspayKeyMatchesEnv() {
-  const c = saspayConfig();
+export function saspayKeyMatchesEnv(c: SaspayConfig) {
   if (!c.secretKey) return false;
   if (process.env.SASPAY_API_BASE_URL) return true;
   return c.env === 'live' ? c.secretKey.startsWith('sk_live_') : c.secretKey.startsWith('sk_test_');
 }
-export const saspayConfigured = () => { const c = saspayConfig(); return Boolean(c.secretKey && c.webhookSecret && saspayKeyMatchesEnv()); };
+export const isSaspayReady = (c: SaspayConfig) => Boolean(c.secretKey && c.webhookSecret && saspayKeyMatchesEnv(c));
+export const saspayConfigured = async () => isSaspayReady(await saspayConfig());
 
 export async function getPaymentMode(): Promise<PaymentMode> {
-  if (saspayConfigured()) return 'saspay';
+  if (await saspayConfigured()) return 'saspay';
   if (process.env.PAYMENT_TEST_MODE === 'off') return 'none';
   return (await getSettings()).payments_test_mode ? 'test' : 'none';
 }
 
-async function saspayCall<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
-  const c = saspayConfig();
-  if (!saspayKeyMatchesEnv()) throw new Error('Clé SaaSPay absente ou incohérente avec SASPAY_ENVIRONMENT.');
+export async function saspayCall<T>(method: 'GET' | 'POST', path: string, body?: unknown, cfg?: SaspayConfig): Promise<T> {
+  const c = cfg ?? await saspayConfig();
+  if (!saspayKeyMatchesEnv(c)) throw new Error('Clé SaaSPay absente ou ne correspondant pas à l’environnement choisi (sk_test_ pour le test, sk_live_ pour la production).');
   const res = await fetch(`${c.baseUrl}${path}`, {
     method, cache: 'no-store', signal: AbortSignal.timeout(20_000),
     headers: { Authorization: `Bearer ${c.secretKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -254,4 +262,33 @@ export async function refreshOrderPayment(order: Order): Promise<SettleResult | 
 export async function recordWebhookEvent(provider: string, eventId: string, payload: unknown): Promise<boolean> {
   try { await store().insert('webhook_events', { provider, event_id: eventId || sha256(JSON.stringify(payload)), payload, processed_at: null }); return true; }
   catch (e) { if ((e as { code?: string }).code === '23505') return false; throw e; }
+}
+
+/* ── Contrôle de la configuration (page Administration → Paiements) ── */
+export interface SaspaySetupCheck {
+  keyOk: boolean; keyError?: string;
+  webhook: { found: boolean; active: boolean; envOk: boolean; events: string[] } | null;
+}
+type Paged<T> = { results?: T[] };
+export async function checkSaspaySetup(cfg: SaspayConfig): Promise<SaspaySetupCheck> {
+  if (!cfg.secretKey) return { keyOk: false, keyError: 'Aucune clé enregistrée.', webhook: null };
+  if (!saspayKeyMatchesEnv(cfg)) return { keyOk: false, keyError: cfg.env === 'live' ? 'En production, la clé doit commencer par sk_live_.' : 'En test, la clé doit commencer par sk_test_.', webhook: null };
+  try {
+    const hooks = await saspayCall<Paged<{ id: string; url: string; environment?: string; is_active?: boolean }>>('GET', '/merchant-webhooks/?page_size=100', undefined, cfg);
+    const target = `${siteUrl()}/api/webhooks/saspay`.replace(/\/$/, '');
+    const hook = (hooks.results ?? []).find((h) => h.url.replace(/\/$/, '') === target);
+    if (!hook) return { keyOk: true, webhook: { found: false, active: false, envOk: false, events: [] } };
+    const subs = await saspayCall<Paged<{ webhook: string; event_type: string }>>('GET', '/merchant-webhook-subscriptions/?page_size=100', undefined, cfg).catch(() => ({ results: [] }));
+    return {
+      keyOk: true,
+      webhook: {
+        found: true, active: hook.is_active !== false,
+        envOk: !hook.environment || hook.environment.toLowerCase() === (cfg.env === 'live' ? 'live' : 'sandbox'),
+        events: (subs.results ?? []).filter((s) => s.webhook === hook.id).map((s) => s.event_type),
+      },
+    };
+  } catch (e) {
+    const msg = (e as Error).message;
+    return { keyOk: !/SaaSPay 40[13]/.test(msg), keyError: /SaaSPay 40[13]/.test(msg) ? 'Clé refusée par SaaSPay (invalide, révoquée ou d’un autre environnement).' : `SaaSPay injoignable : ${msg}`, webhook: null };
+  }
 }

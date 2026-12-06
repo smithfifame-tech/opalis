@@ -5,6 +5,7 @@ import { ArrowRight, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { LockArt } from '@/components/illustrations/Art';
 import { ProductCover } from '@/components/illustrations/ProductCover';
+import { coverSrc } from '@/lib/media';
 
 type Phase = 'idle' | 'checking' | 'success' | 'error';
 
@@ -12,7 +13,7 @@ export function UnlockClient({ loggedIn, initialCode }: { loggedIn: boolean; ini
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [phase, setPhase] = useState<Phase>('idle');
   const [msg, setMsg] = useState('');
-  const [result, setResult] = useState<{ product: { title: string; type: string; cover_variant: number }; href: string; already: boolean } | null>(null);
+  const [result, setResult] = useState<{ product: { id: string; title: string; type: string; cover_variant: number; cover_image?: string | null }; href: string; already: boolean } | null>(null);
 
   const format = (v: string) => {
     const raw = v.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^OPL/, '').slice(0, 8);
@@ -41,7 +42,7 @@ export function UnlockClient({ loggedIn, initialCode }: { loggedIn: boolean; ini
             <motion.div key="ok" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
               <h1 className="mt-6 text-display-md">{result.already ? 'Déjà débloqué' : 'Accès autorisé'}</h1>
               <div className="mt-6 flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-soft">
-                <div className="h-20 w-[60px] shrink-0 overflow-hidden rounded-[3px]"><ProductCover variant={result.product.cover_variant} title={result.product.title} type={result.product.type} className="h-full w-full" /></div>
+                <div className="h-20 w-[60px] shrink-0 overflow-hidden rounded-[3px]"><ProductCover variant={result.product.cover_variant} image={coverSrc(result.product)} title={result.product.title} type={result.product.type} className="h-full w-full" /></div>
                 <div><p className="font-semibold">{result.product.title}</p><p className="mt-1 text-sm text-neutral-500">Ajouté à votre bibliothèque</p></div>
               </div>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">

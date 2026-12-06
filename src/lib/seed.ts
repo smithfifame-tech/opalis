@@ -54,7 +54,7 @@ export function buildSeed() {
   const C = Object.fromEntries(categories.map((c) => [c.slug, c.id]));
 
   const base = {
-    currency: 'XOF', status: 'published' as const, language: 'Français', file_path: null, file_name: null, video_chapters: [],
+    currency: 'XOF', status: 'published' as const, language: 'Français', cover_image: null as string | null, file_path: null, file_name: null, video_chapters: [],
     compare_at_price: null, badge: null, featured: false, bestseller: false, format: null, pages: null, duration: null, level: null,
     curriculum: [], faq: [], delivery_days: null, created_at: now, updated_at: now,
   };

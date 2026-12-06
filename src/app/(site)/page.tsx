@@ -15,6 +15,7 @@ import { PHOTOS } from '@/lib/photos';
 import { CountUp } from '@/components/home/CountUp';
 import { Tilt } from '@/components/home/Tilt';
 import { LogoMark } from '@/components/ui/LogoMark';
+import { coverSrc } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -190,7 +191,7 @@ export default async function HomePage() {
                       <p className="mt-3 text-white/70">{top.subtitle}</p>
                       <p className="mt-4 text-sm text-violet-200">{top.sales_count.toLocaleString('fr-FR')} ventes · note {top.rating.toFixed(1)}/5</p>
                     </div>
-                    <BookMockup variant={top.cover_variant} title={top.title} type={top.type} />
+                    <BookMockup variant={top.cover_variant} image={coverSrc(top)} title={top.title} type={top.type} />
                   </div>
                   <div className="relative mt-8 flex flex-wrap items-center gap-4">
                     <span className="text-2xl font-semibold tabular">{formatPrice(top.finalPrice)}</span>
@@ -232,7 +233,7 @@ export default async function HomePage() {
             </ul>
             <Link href="/formations" className="btn-white btn-lg mt-10">Découvrir les formations <ArrowRight size={18} /></Link>
           </div>
-          <Reveal><VideoMockup title={courses[0]?.title ?? 'Formation'} variant={courses[0]?.cover_variant} /></Reveal>
+          <Reveal><VideoMockup title={courses[0]?.title ?? 'Formation'} variant={courses[0]?.cover_variant} image={coverSrc(courses[0])} /></Reveal>
         </div>
       </section>
 

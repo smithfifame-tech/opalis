@@ -9,6 +9,7 @@ import { ProductCover } from '@/components/illustrations/ProductCover';
 import { EmptyArt } from '@/components/illustrations/Art';
 import { StatusBadge } from '@/components/ui/Basics';
 import { SignupWelcome } from '@/components/marketing/SignupWelcome';
+import { coverSrc } from '@/lib/media';
 
 export const metadata = { title: 'Mon espace' };
 
@@ -38,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {resume && (
         <Link href={readerHref(resume.product.type, resume.product.id)} className="group mt-6 flex items-center gap-6 overflow-hidden rounded-xl bg-violet-deep p-6 text-white">
-          <div className="hidden h-24 w-[72px] shrink-0 overflow-hidden rounded-sm sm:block"><ProductCover variant={resume.product.cover_variant} title={resume.product.title} type={resume.product.type} className="h-full w-full" /></div>
+          <div className="hidden h-24 w-[72px] shrink-0 overflow-hidden rounded-sm sm:block"><ProductCover variant={resume.product.cover_variant} image={coverSrc(resume.product)} title={resume.product.title} type={resume.product.type} className="h-full w-full" /></div>
           <div className="flex-1">
             <p className="text-xs uppercase tracking-wider text-violet-200">Reprendre où vous en étiez</p>
             <p className="mt-1 text-xl font-semibold">{resume.product.title}</p>
@@ -74,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {lib.slice(0, 6).map((l) => (
             <Link key={l.product.id} href={readerHref(l.product.type, l.product.id)} className="group">
-              <div className="overflow-hidden rounded-sm shadow-soft transition-transform group-hover:-translate-y-1"><ProductCover variant={l.product.cover_variant} title={l.product.title} type={l.product.type} className="w-full" /></div>
+              <div className="overflow-hidden rounded-sm shadow-soft transition-transform group-hover:-translate-y-1"><ProductCover variant={l.product.cover_variant} image={coverSrc(l.product)} title={l.product.title} type={l.product.type} className="w-full" /></div>
               <p className="mt-2 line-clamp-1 text-sm font-medium">{l.product.title}</p>
             </Link>
           ))}

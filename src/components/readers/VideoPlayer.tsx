@@ -8,7 +8,7 @@ import clsx from 'clsx';
 
 const fmt = (s: number) => { if (!isFinite(s)) return '0:00'; const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${String(x).padStart(2, '0')}`; };
 
-export function VideoPlayer({ productId, title, chapters, resumeAt }: { productId: string; title: string; chapters: { title: string; start: number }[]; resumeAt: number }) {
+export function VideoPlayer({ productId, title, chapters, resumeAt, poster }: { productId: string; title: string; chapters: { title: string; start: number }[]; resumeAt: number; poster?: string | null }) {
   const v = useRef<HTMLVideoElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -60,7 +60,7 @@ export function VideoPlayer({ productId, title, chapters, resumeAt }: { productI
     <div className="grid h-full lg:grid-cols-[1fr_340px]">
       <div className="flex flex-col bg-ink">
         <div ref={wrap} className="group relative flex flex-1 items-center bg-black">
-          <video ref={v} src={`/api/content/${productId}`} className="h-full max-h-[78vh] w-full" playsInline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture
+          <video ref={v} src={`/api/content/${productId}`} poster={poster ?? undefined} className="h-full max-h-[78vh] w-full" playsInline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture
             onContextMenu={(e) => e.preventDefault()} onClick={toggle} onError={() => setError(true)} />
           {error && <div className="absolute inset-0 grid place-items-center bg-ink text-center text-white"><div><p className="font-semibold">Lecture impossible</p><p className="mt-1 text-sm text-white/60">Rechargez la page ou contactez le support.</p></div></div>}
           {!playing && !error && <button onClick={toggle} className="absolute inset-0 m-auto grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-glow transition-transform hover:scale-105" aria-label="Lecture"><Play size={30} className="ml-1" /></button>}

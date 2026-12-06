@@ -7,8 +7,9 @@ import { Modal } from '../ui/Modal';
 import { ProductCover } from '../illustrations/ProductCover';
 import { Spinner } from '../ui/Basics';
 import { formatPrice, typeLabel } from '@/lib/format';
+import { coverSrc } from '@/lib/media';
 
-interface Hit { id: string; slug: string; title: string; type: string; finalPrice: number; cover_variant: number; subtitle: string }
+interface Hit { id: string; slug: string; title: string; type: string; finalPrice: number; cover_variant: number; cover_image?: string | null; subtitle: string }
 
 export function SearchModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');
@@ -49,7 +50,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
           {hits.map((h) => (
             <li key={h.id}>
               <Link href={`/produit/${h.slug}`} onClick={onClose} className="flex items-center gap-4 rounded-lg px-2 py-2.5 hover:bg-violet-50">
-                <div className="h-14 w-[42px] shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={h.cover_variant} title={h.title} type={h.type} className="h-full w-full" /></div>
+                <div className="h-14 w-[42px] shrink-0 overflow-hidden rounded-[3px] shadow-soft"><ProductCover variant={h.cover_variant} image={coverSrc(h)} title={h.title} type={h.type} className="h-full w-full" /></div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{h.title}</p>
                   <p className="truncate text-sm text-neutral-500">{typeLabel[h.type]} · {h.subtitle}</p>

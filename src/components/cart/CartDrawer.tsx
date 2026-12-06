@@ -24,7 +24,7 @@ export function CartDrawer() {
           <ul className="flex-1 divide-y divide-neutral-200 px-5">
             {items.map((i) => (
               <li key={i.productId} className="flex gap-4 py-5">
-                <div className="h-20 w-15 w-[60px] shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={i.coverVariant} title={i.title} type={i.type} className="h-full w-full" /></div>
+                <div className="h-20 w-15 w-[60px] shrink-0 overflow-hidden rounded-sm shadow-soft"><ProductCover variant={i.coverVariant} image={i.coverImage} title={i.title} type={i.type} className="h-full w-full" /></div>
                 <div className="min-w-0 flex-1">
                   <Link href={`/produit/${i.slug}`} onClick={() => setOpen(false)} className="line-clamp-2 text-sm font-medium hover:text-violet">{i.title}</Link>
                   <p className="mt-1 text-sm text-neutral-500 tabular">{formatPrice(i.price)}</p>

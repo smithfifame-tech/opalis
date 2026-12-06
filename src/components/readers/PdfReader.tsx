@@ -29,7 +29,7 @@ export function PdfReader({ productId, title, initialPage, watermark }: { produc
       try {
         const lib = await import(/* webpackIgnore: true */ PDFJS);
         lib.GlobalWorkerOptions.workerSrc = WORKER;
-        const d = await lib.getDocument({ url: `/api/content/${productId}`, withCredentials: true }).promise;
+        const d = await lib.getDocument({ url: `/api/content/${productId}`, withCredentials: true, disableStream: true, rangeChunkSize: 1024 * 1024 }).promise;
         if (cancelled) return;
         setDoc(d); setPages(d.numPages); setPage((p) => Math.min(p, d.numPages)); setState('ready');
       } catch (e) { console.error(e); if (!cancelled) setState('error'); }

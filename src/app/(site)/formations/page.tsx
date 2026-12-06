@@ -8,6 +8,7 @@ import { AddToCartButton } from '@/components/cart/CartButtons';
 import { cartPayload } from '@/components/product/ProductCard';
 import { getCategories, listProducts } from '@/lib/catalog';
 import { PHOTOS } from '@/lib/photos';
+import { coverSrc } from '@/lib/media';
 
 export const metadata: Metadata = { title: 'Formations', description: 'Formations vidéo avec chapitres, progression et reprise automatique.' };
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               <span className="flex items-center gap-2"><BarChart3 size={16} className="text-violet-300" />Tous niveaux</span>
             </div>
           </div>
-          {products[0] && <VideoMockup title={products[0].title} variant={products[0].cover_variant} />}
+          {products[0] && <VideoMockup title={products[0].title} variant={products[0].cover_variant} image={coverSrc(products[0])} />}
         </div>
       </section>
 
@@ -54,7 +55,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
           <div className="mt-10 space-y-6">
             {products.map((c) => (
               <article key={c.id} className="card card-hover grid overflow-hidden md:grid-cols-[260px_1fr_260px]">
-                <Link href={`/produit/${c.slug}`} className="relative block bg-violet-50 p-6"><div className="mx-auto w-36 overflow-hidden rounded-sm shadow-lift"><ProductCover variant={c.cover_variant} title={c.title} type="course" className="w-full" /></div></Link>
+                <Link href={`/produit/${c.slug}`} className="relative block bg-violet-50 p-6"><div className="mx-auto w-36 overflow-hidden rounded-sm shadow-lift"><ProductCover variant={c.cover_variant} image={coverSrc(c)} title={c.title} type="course" className="w-full" /></div></Link>
                 <div className="p-6 md:p-8">
                   <div className="flex flex-wrap gap-2"><span className="badge-violet">{c.categoryName}</span><span className="badge-outline">{c.level}</span>{c.badge && <span className="badge-ink">{c.badge}</span>}</div>
                   <h2 className="mt-4 text-2xl font-semibold"><Link href={`/produit/${c.slug}`} className="hover:text-violet">{c.title}</Link></h2>
