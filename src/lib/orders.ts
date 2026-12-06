@@ -28,6 +28,7 @@ async function nextOrderNumber() {
 export interface CheckoutInput {
   items: { productId: string; quantity: number }[]; couponCode: string | null; email: string; name: string; phone: string;
   acceptTerms: boolean; userId: string | null; affiliateCode: string | null;
+  gift?: { name: string; email: string; message: string } | null;
 }
 
 export async function createOrder(input: CheckoutInput): Promise<Order> {
@@ -39,6 +40,15 @@ export async function createOrder(input: CheckoutInput): Promise<Order> {
   const quote = await quoteCart(input.items, input.couponCode);
   if (!quote.lines.length) throw new HttpError(422, 'Votre panier est vide ou contient des produits indisponibles.');
   if (input.couponCode && quote.coupon && !quote.coupon.ok) throw new HttpError(422, quote.coupon.message);
+  let gift: { name: string; email: string; message: string } | null = null;
+  if (input.gift) {
+    const gEmail = input.gift.email.trim().toLowerCase();
+    if (!isEmail(gEmail)) throw new HttpError(422, 'Adresse e-mail du destinataire invalide.');
+    if (gEmail === email) throw new HttpError(422, 'Pour un cadeau, indiquez l’adresse du destinataire, pas la vôtre.');
+    if (input.gift.name.trim().length < 2) throw new HttpError(422, 'Indiquez le prénom du destinataire.');
+    if (quote.lines.some((l) => l.product.type === 'service')) throw new HttpError(422, 'Les prestations ne peuvent pas être offertes : retirez-les du panier ou décochez l’option cadeau.');
+    gift = { name: input.gift.name.trim().slice(0, 80), email: gEmail, message: input.gift.message.trim().slice(0, 500) };
+  }
   const settings = await getSettings();
   let affiliate: string | null = null;
   if (input.affiliateCode) {
@@ -50,6 +60,7 @@ export async function createOrder(input: CheckoutInput): Promise<Order> {
     status: 'pending_payment', payment_status: 'unpaid', subtotal: quote.subtotal, discount: quote.discount, total: quote.total,
     currency: settings.currency, coupon_code: quote.coupon?.ok ? quote.coupon.code : null, affiliate_code: affiliate,
     access_token: randomToken(24), is_test: false, paid_at: null,
+    gift_name: gift?.name ?? null, gift_email: gift?.email ?? null, gift_message: gift?.message || null,
   });
   for (const l of quote.lines) {
     await store().insert('order_items', { order_id: order.id, product_id: l.product.id, title: l.product.title, type: l.product.type, unit_price: l.unitPrice, quantity: l.quantity });

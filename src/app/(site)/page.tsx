@@ -14,16 +14,20 @@ import { formatPrice, typeLabelPlural } from '@/lib/format';
 import { PHOTOS } from '@/lib/photos';
 import { CountUp } from '@/components/home/CountUp';
 import { Tilt } from '@/components/home/Tilt';
+import { PathFinder, type FinderProduct } from '@/components/home/PathFinder';
+import { Magnetic } from '@/components/motion/Effects';
+import { RecentlyViewed } from '@/components/engage/Recent';
 import { LogoMark } from '@/components/ui/LogoMark';
 import { coverSrc } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [featured, bestsellers, courses, services, testimonials, faqs, counts, cats] = await Promise.all([
+  const [featured, bestsellers, courses, services, testimonials, faqs, counts, cats, all] = await Promise.all([
     productsWhere({ featured: true }, 6), productsWhere({ bestseller: true }, 8), productsWhere({ type: 'course' }, 4),
-    productsWhere({ type: 'service' }, 3, 'price'), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), getCategories(),
+    productsWhere({ type: 'service' }, 3, 'price'), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), getCategories(), productsWhere({ status: 'published' }, 80),
   ]);
+  const finder: FinderProduct[] = all.map((p) => ({ id: p.id, slug: p.slug, title: p.title, type: p.type, level: p.level, category: p.categoryName ?? '', price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p), rating: p.rating, subtitle: p.subtitle }));
   const top = bestsellers[0];
   const catKinds = [
     { kind: 'ebook', href: '/boutique?type=ebook', desc: 'Guides méthodiques à lire sur tous vos écrans.' },
@@ -55,8 +59,8 @@ export default async function HomePage() {
               Ebooks, formations vidéo, documents et prestations conçus par des praticiens. Payez en Mobile Money, accédez à vos contenus dès la confirmation.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link href="/boutique" className="btn-primary btn-lg">Explorer le catalogue <ArrowRight size={18} /></Link>
-              <Link href="/formations" className="btn-outline btn-lg"><PlayCircle size={18} /> Découvrir les formations</Link>
+              <Magnetic><Link href="/boutique" className="btn-primary btn-lg">Explorer le catalogue <ArrowRight size={18} /></Link></Magnetic>
+              <Magnetic strength={0.2}><Link href="/formations" className="btn-outline btn-lg bg-white/70 backdrop-blur"><PlayCircle size={18} /> Découvrir les formations</Link></Magnetic>
             </div>
             <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t hairline pt-8">
               {[['12 400+', 'apprenants'], ['4,8/5', 'note moyenne'], ['< 1 min', 'pour accéder']].map(([v, l]) => (
@@ -164,6 +168,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* TROUVEZ VOTRE PARCOURS */}
+      {finder.length > 0 && <section className="container pb-20 md:pb-28"><Reveal><PathFinder products={finder} /></Reveal></section>}
 
       {/* 6 — PRODUITS EN VEDETTE */}
       <section className="section bg-violet-50/60 pt-20">
@@ -332,6 +339,8 @@ export default async function HomePage() {
           <Accordion items={faqs.map((f) => ({ q: f.question, a: f.answer }))} />
         </div>
       </section>
+
+      <RecentlyViewed title="Reprendre où vous en étiez" />
 
       {/* 13 — NEWSLETTER */}
       <section className="pb-20 md:pb-28">

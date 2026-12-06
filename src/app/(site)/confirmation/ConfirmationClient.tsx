@@ -1,13 +1,18 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
 import { Spinner } from '@/components/ui/Basics';
 
 export function ClearCart() {
   const { clear, ready } = useCart();
-  useEffect(() => { if (ready) { clear(); try { sessionStorage.removeItem('opalis.coupon'); } catch {} } }, [ready, clear]);
+  const done = useRef(false);
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true; clear();
+    try { sessionStorage.removeItem('opalis.coupon'); } catch { /* ignore */ }
+  }, [ready, clear]);
   return null;
 }
 

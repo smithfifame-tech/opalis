@@ -86,8 +86,15 @@ async function linkGuestPurchases(u: User) {
   const { grantEntitlement } = await import('./access');
   for (const o of rows) {
     if (!o.user_id) await store().update('orders', { eq: { id: o.id } }, { user_id: u.id });
+    if (o.gift_email) continue; // commande offerte : l'accès appartient au destinataire
     const { rows: items } = await store().list('order_items', { eq: { order_id: o.id } });
-    for (const it of items) await grantEntitlement(u.id, it.product_id, o.id, 'purchase');
+    for (const it of items) if (it.type !== 'service') await grantEntitlement(u.id, it.product_id, o.id, 'purchase');
+  }
+  // Codes adressés à cette adresse (cadeaux reçus, codes envoyés par l'équipe) : ajoutés automatiquement.
+  const { rows: codes } = await store().list('access_codes', { eq: { email: u.email, status: 'active' } });
+  for (const c of codes) {
+    const claimed = await store().update('access_codes', { eq: { id: c.id, status: 'active' } }, { status: 'redeemed', user_id: u.id, redeemed_at: new Date().toISOString() });
+    if (claimed.length) await grantEntitlement(u.id, c.product_id, c.order_id, 'code');
   }
 }
 

@@ -38,6 +38,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
               <div className="flex justify-between"><dt className="text-neutral-500">CA généré</dt><dd className="tabular">{formatPrice(items.reduce((s, i) => s + i.unit_price * i.quantity, 0))}</dd></div>
             </dl>
           </div>
+          {p.type !== 'service' && <FileUploader kind="preview" productType={p.type} productId={p.id} current={p.preview_path ? 'Aperçu en ligne sur la fiche' : null} accept={p.type === 'course' ? 'video/mp4,video/webm,video/quicktime' : '.pdf,application/pdf'} direct={isBlobConfigured()} />}
           {p.type !== 'service' && <FileUploader productId={p.id} current={p.file_name ?? p.file_path} accept={p.type === 'course' ? 'video/mp4,video/webm,video/quicktime' : '.pdf,application/pdf,.zip,.docx,.xlsx,.epub'} direct={isBlobConfigured()} />}
         </aside>
       </div>

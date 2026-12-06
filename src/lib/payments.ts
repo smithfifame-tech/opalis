@@ -221,7 +221,7 @@ async function fulfillOrder(order: Order) {
   const codes = await issueCodesForOrder({ ...order, user_id: userId });
   const { rows: items } = await s.list('order_items', { eq: { order_id: order.id } });
   for (const it of items) {
-    if (userId && it.type !== 'service') await grantEntitlement(userId, it.product_id, order.id, 'purchase');
+    if (userId && it.type !== 'service' && !order.gift_email) await grantEntitlement(userId, it.product_id, order.id, 'purchase');
     const p = await s.get('products', it.product_id);
     if (p) await s.update('products', { eq: { id: p.id } }, { sales_count: p.sales_count + it.quantity });
     if (it.type === 'service') {
@@ -236,8 +236,11 @@ async function fulfillOrder(order: Order) {
     const a = await s.findOne('affiliates', { code: order.affiliate_code });
     if (a) await s.update('affiliates', { eq: { id: a.id } }, { conversions: a.conversions + 1, earnings: a.earnings + Math.round((order.total * a.commission_percent) / 100) });
   }
-  if (userId) await s.insert('notifications', { user_id: userId, title: 'Paiement confirmé', body: `Votre commande ${order.number} est confirmée. Vos produits sont disponibles.`, link: '/compte/bibliotheque', read: false });
-  const { sendOrderPaidEmail, sendAdminOrderNotification } = await import('./emails');
+  if (userId) await s.insert('notifications', order.gift_email
+    ? { user_id: userId, title: 'Cadeau envoyé', body: `Votre cadeau (commande ${order.number}) a été envoyé à ${order.gift_name}.`, link: '/compte/commandes', read: false }
+    : { user_id: userId, title: 'Paiement confirmé', body: `Votre commande ${order.number} est confirmée. Vos produits sont disponibles.`, link: '/compte/bibliotheque', read: false });
+  const { sendOrderPaidEmail, sendAdminOrderNotification, sendGiftEmail } = await import('./emails');
+  if (order.gift_email) await sendGiftEmail(order, codes).catch((e) => console.error('[email]', e));
   await sendOrderPaidEmail(order, codes).catch((e) => console.error('[email]', e));
   await sendAdminOrderNotification(order).catch(() => {});
 }

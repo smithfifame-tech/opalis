@@ -5,7 +5,7 @@ import { store } from '@/lib/store';
 import { RESOURCES, type FieldDef } from '@/lib/admin/resources';
 import { slugify } from '@/lib/format';
 import { createManualCode, grantEntitlement, issueCodesForOrder, revokeEntitlement } from '@/lib/access';
-import { sendOrderPaidEmail, sendSimpleEmail } from '@/lib/emails';
+import { sendGiftEmail, sendOrderPaidEmail, sendSimpleEmail } from '@/lib/emails';
 import { saveSettings } from '@/lib/settings';
 import { deleteStoredFile, uploadProductFile, verifyBlob } from '@/lib/storage';
 import { checkSaspaySetup, saspayConfig, saspayConfigured, saspaySessionStatus, settleTransaction, type SaspayConfig } from '@/lib/payments';
@@ -109,14 +109,17 @@ export async function orderAction(orderId: string, action: 'refund' | 'cancel' |
   if (action === 'resend') {
     if (order.status !== 'paid') return err('Seules les commandes payées ont un e-mail de livraison.');
     const codes = await issueCodesForOrder(order);
+    if (order.gift_email) await sendGiftEmail(order, codes);
     await sendOrderPaidEmail(order, codes);
-    return ok('E-mail de livraison renvoyé.');
+    return ok(order.gift_email ? `E-mails renvoyés à l’acheteur et à ${order.gift_email}.` : 'E-mail de livraison renvoyé.');
   }
   if (action === 'refund') {
     if (order.status !== 'paid') return err('Seule une commande payée peut être remboursée.');
     await store().update('orders', { eq: { id: orderId } }, { status: 'refunded', payment_status: 'refunded' });
     const { rows: items } = await store().list('order_items', { eq: { order_id: orderId } });
-    if (order.user_id) for (const it of items) await revokeEntitlement(order.user_id, it.product_id);
+    if (order.user_id && !order.gift_email) for (const it of items) await revokeEntitlement(order.user_id, it.product_id);
+    const { rows: giftCodes } = await store().list('access_codes', { eq: { order_id: orderId, status: 'redeemed' } });
+    for (const c of giftCodes) if (c.user_id && c.user_id !== order.user_id) await revokeEntitlement(c.user_id, c.product_id);
     await store().update('access_codes', { eq: { order_id: orderId } }, { status: 'revoked' });
     await sendSimpleEmail(order.email, `Remboursement — commande ${order.number}`, 'Remboursement enregistré', `Bonjour ${order.name},\n\nLe remboursement de la commande ${order.number} a été enregistré. Les accès associés ont été désactivés.`, 'refund');
     revalidatePath('/admin', 'layout'); return ok('Commande remboursée, accès révoqués. Effectuez le reversement depuis votre tableau de bord SaaSPay.');
@@ -205,6 +208,33 @@ export async function attachUploadedFile(productId: string, url: string, name: s
   if (p.file_path && p.file_path !== path) await deleteStoredFile(p.file_path);
   await store().update('products', { eq: { id: productId } }, { file_path: path, file_name: name.slice(0, 160) });
   revalidatePath('/admin', 'layout'); return ok(`Fichier « ${name} » enregistré (${(meta.size / 1048576).toFixed(1)} Mo).`);
+}
+
+/* ── Extrait gratuit / bande-annonce (public) ── */
+async function setPreview(productId: string, ref: string | null, name?: string) {
+  const p = await store().get('products', productId); if (!p) return err('Produit introuvable.');
+  if (p.preview_path && p.preview_path !== ref) await deleteStoredFile(p.preview_path);
+  await store().update('products', { eq: { id: productId } }, { preview_path: ref });
+  revalidatePath('/', 'layout');
+  return ok(ref ? `Aperçu « ${name ?? 'fichier'} » publié sur la fiche produit.` : 'Aperçu retiré de la fiche produit.');
+}
+export async function attachPreviewAction(productId: string, url: string, name: string): Promise<AdminResult> {
+  await requireAdmin();
+  const meta = await verifyBlob(url, `previews/${productId}/`);
+  if (!meta) return err('Fichier introuvable dans le stockage.');
+  return setPreview(productId, `blob:${url}`, name);
+}
+export async function uploadPreviewAction(productId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const file = fd.get('file');
+  if (!(file instanceof File) || !file.size) return err('Sélectionnez un fichier.');
+  if (file.size > 4 * 1024 * 1024) return err('Fichier > 4 Mo : le stockage des gros fichiers n’est pas activé.');
+  const up = await uploadProductFile(productId, file, 'previews');
+  return setPreview(productId, up.path, up.name);
+}
+export async function removePreviewAction(productId: string): Promise<AdminResult> {
+  await requireAdmin();
+  return setPreview(productId, null);
 }
 
 /* ── Photo de couverture ── */

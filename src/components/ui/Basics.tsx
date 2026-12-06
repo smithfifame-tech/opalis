@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import clsx from 'clsx';
 import { LogoMark } from './LogoMark';
+import { WordReveal } from '../motion/Effects';
 
 export function Logo({ light = false, className = '', size = 32 }: { light?: boolean; className?: string; size?: number }) {
   return (
@@ -19,7 +20,7 @@ export function SectionHeading({ eyebrow, title, intro, align = 'left', action }
     <div className={clsx('mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between', align === 'center' && 'md:flex-col md:items-center text-center')}>
       <div className={clsx('max-w-2xl', align === 'center' && 'mx-auto')}>
         {eyebrow && <p className="eyebrow mb-4"><span className="h-px w-6 bg-violet" />{eyebrow}</p>}
-        <h2 className="text-display-lg">{title}</h2>
+        {typeof title === 'string' ? <WordReveal text={title} className="text-display-lg" /> : <h2 className="text-display-lg">{title}</h2>}
         {intro && <p className="mt-5 text-lg leading-relaxed text-neutral-600">{intro}</p>}
       </div>
       {action}

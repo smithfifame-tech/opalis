@@ -51,6 +51,22 @@
   .nav-link:hover::after, .nav-link[aria-current='page']::after { transform: scaleX(1); transform-origin: left; }
   .underline-grow { background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1.5px; transition: background-size var(--dur) var(--ease-out); }
   .underline-grow:hover { background-size: 100% 1.5px; }
+  /* Grand nom en bas du pied de page : contour, rempli de violet au survol */
+  .footer-wordmark { @apply relative -mb-[0.18em] text-center font-semibold leading-none tracking-[-0.04em]; font-size: clamp(88px, 21vw, 340px);
+    color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.14);
+    background: linear-gradient(90deg, #6428C8, #C9B5F0 50%, #6428C8) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text;
+    transition: -webkit-text-stroke-color .6s, color .6s; }
+  @media (hover: hover) { footer:hover .footer-wordmark { -webkit-text-stroke-color: transparent; color: transparent; animation: wordmark-shine 6s linear infinite; }
+    .footer-wordmark { background-size: 200% 100%; -webkit-text-fill-color: transparent; }
+    footer:not(:hover) .footer-wordmark { background-image: none; } }
+  @keyframes wordmark-shine { to { background-position: -200% 0; } }
+  /* Halo qui suit la souris (positions fournies par SpotlightTracker) */
+  .spotlight { isolation: isolate; }
+  .spotlight::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; border-radius: inherit; transition: opacity .35s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(100,40,200,.12), transparent 45%); }
+  .spotlight:hover::after { opacity: 1; }
+  .spotlight > * { position: relative; z-index: 1; }
+  .spotlight > .absolute { position: absolute; }
   /* Zoom d'image au survol d'un parent .group */
   .img-zoom { transition: transform .9s var(--ease-out); }
   .group:hover .img-zoom { transform: scale(1.06); }

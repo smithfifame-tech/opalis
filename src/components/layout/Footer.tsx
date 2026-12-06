@@ -11,7 +11,8 @@ const COLS = [
 
 export function Footer({ settings }: { settings: StoreSettings }) {
   return (
-    <footer className="bg-ink text-white">
+    <footer className="relative overflow-hidden bg-ink text-white">
+      <div aria-hidden className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-violet/25 blur-3xl" />
       <div className="container py-16 md:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div>
@@ -49,6 +50,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
           </div>
         </div>
       </div>
+      <div aria-hidden className="footer-wordmark select-none">OPALIS</div>
     </footer>
   );
 }

@@ -69,7 +69,7 @@ export async function resolveProductFile(filePath: string): Promise<ResolvedFile
 }
 
 /** Envoi côté serveur (petits fichiers, ou mode démo). */
-export async function uploadProductFile(productId: string, file: File, folder: 'products' | 'covers' = 'products'): Promise<{ path: string; name: string }> {
+export async function uploadProductFile(productId: string, file: File, folder: 'products' | 'covers' | 'previews' = 'products'): Promise<{ path: string; name: string }> {
   const name = safeName(file.name || 'fichier');
   if (isBlobConfigured()) {
     const b = await blobPut(`${folder}/${productId}/${name}`, file, { access: 'private', addRandomSuffix: true, contentType: file.type || mimeOf(name) });

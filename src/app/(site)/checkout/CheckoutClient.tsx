@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { ArrowLeft, Check, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowLeft, Check, Gift, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import clsx from 'clsx';
 import { useCart } from '@/components/cart/CartProvider';
@@ -22,6 +23,10 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const set = (k: keyof typeof form, v: string | boolean) => { setForm((f) => ({ ...f, [k]: v })); setErrors((e) => ({ ...e, [k]: '' })); };
+  const [isGift, setIsGift] = useState(false);
+  const [gift, setGift] = useState({ name: '', email: '', message: '' });
+  const setG = (k: keyof typeof gift, v: string) => { setGift((g) => ({ ...g, [k]: v })); setErrors((e) => ({ ...e, ['gift_' + k]: '' })); };
+  const hasService = items.some((i) => i.type === 'service');
 
   function validate() {
     const e: Record<string, string> = {};
@@ -29,6 +34,11 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email)) e.email = 'Adresse e-mail invalide.';
     if (!/^\+?[0-9\s().-]{8,20}$/.test(form.phone.trim())) e.phone = 'Numéro Mobile Money invalide (ex. +229 01 97 00 00 00).';
     if (!form.acceptTerms) e.acceptTerms = 'Vous devez accepter les conditions générales de vente.';
+    if (isGift) {
+      if (gift.name.trim().length < 2) e.gift_name = 'Indiquez le prénom du destinataire.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gift.email)) e.gift_email = 'Adresse e-mail du destinataire invalide.';
+      else if (gift.email.trim().toLowerCase() === form.email.trim().toLowerCase()) e.gift_email = 'Indiquez l’adresse du destinataire, pas la vôtre.';
+    }
     setErrors(e);
     return !Object.keys(e).length;
   }
@@ -39,7 +49,7 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
     setSubmitting(true);
     try {
       const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), coupon, affiliate: readAffiliate() }) });
+        body: JSON.stringify({ ...form, items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), coupon, affiliate: readAffiliate(), gift: isGift ? gift : null }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Paiement impossible.');
       toast({ kind: 'info', title: 'Redirection vers le paiement sécurisé…' });
@@ -90,6 +100,30 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
                   {errors.email ? <p className="field-error">{errors.email}</p> : <p className="field-hint">Vos codes d’accès y seront envoyés.</p>}</div>
               </div>
             </section>
+
+            {!hasService && (
+              <section className={clsx('card overflow-hidden transition-colors', isGift && 'ring-2 ring-violet')}>
+                <label className="flex cursor-pointer items-center gap-4 p-6 md:px-8">
+                  <span className={clsx('grid h-12 w-12 shrink-0 place-items-center rounded-xl transition-all duration-300', isGift ? 'rotate-[-8deg] bg-violet text-white' : 'bg-violet-50 text-violet')}><Gift size={22} /></span>
+                  <span className="flex-1"><span className="block font-semibold">C’est un cadeau</span><span className="text-sm text-neutral-500">Le destinataire reçoit son code d’accès par e-mail avec votre message.</span></span>
+                  <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} className="h-5 w-5 accent-violet" />
+                </label>
+                <AnimatePresence initial={false}>
+                  {isGift && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden">
+                      <div className="grid gap-5 border-t hairline p-6 sm:grid-cols-2 md:px-8">
+                        <div><label htmlFor="gift_name" className="field-label">Prénom du destinataire</label><input id="gift_name" className="input" value={gift.name} onChange={(e) => setG('name', e.target.value)} aria-invalid={!!errors.gift_name} />{errors.gift_name && <p className="field-error">{errors.gift_name}</p>}</div>
+                        <div><label htmlFor="gift_email" className="field-label">Son adresse e-mail</label><input id="gift_email" type="email" className="input" value={gift.email} onChange={(e) => setG('email', e.target.value)} aria-invalid={!!errors.gift_email} />{errors.gift_email ? <p className="field-error">{errors.gift_email}</p> : <p className="field-hint">Le code lui est envoyé dès la confirmation du paiement.</p>}</div>
+                        <div className="sm:col-span-2"><label htmlFor="gift_message" className="field-label">Votre message (facultatif)</label>
+                          <textarea id="gift_message" rows={3} maxLength={500} className="input h-auto py-3" placeholder="Joyeux anniversaire ! J’ai pensé que cette formation te plairait…" value={gift.message} onChange={(e) => setG('message', e.target.value)} />
+                          <p className="field-hint text-right tabular">{gift.message.length}/500</p></div>
+                        <p className="sm:col-span-2 rounded-md bg-violet-50 px-4 py-3 text-sm text-violet-deep">Vous recevez aussi une copie des codes. Le contenu n’est pas ajouté à votre propre bibliothèque.</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </section>
+            )}
 
             <section className="card p-6 md:p-8">
               <h2 className="text-xl font-semibold">2. Méthode de paiement</h2>

@@ -11,6 +11,13 @@ import { getProductBySlug, getReviews, getSimilar } from '@/lib/catalog';
 import { formatDate, typeLabel, typeLabelPlural } from '@/lib/format';
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
+import { coverSrc } from '@/lib/media';
+import { formatPrice } from '@/lib/format';
+import { FavoriteButton } from '@/components/engage/FavoriteButton';
+import { ShareButton } from '@/components/engage/ShareButton';
+import { PreviewButton } from '@/components/engage/PreviewButton';
+import { RecentlyViewed, TrackView } from '@/components/engage/Recent';
+import { ScrollProgress } from '@/components/motion/Effects';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,9 +38,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     p.type !== 'service' && [InfinityIcon, 'Accès', 'Illimité, mises à jour incluses'],
   ].filter(Boolean) as [typeof Clock, string, string][];
   const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => r.rating === s).length }));
+  const saved = { id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) };
 
   return (
     <>
+      <ScrollProgress />
+      <TrackView product={saved} />
       <div className="container pt-8"><Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: typeLabelPlural[p.type], href: p.type === 'course' ? '/formations' : p.type === 'service' ? '/services' : `/boutique?type=${p.type}` }, { label: p.title }]} /></div>
       <section className="container grid gap-12 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <ProductGallery p={p} />
@@ -63,11 +73,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 <AddToCartButton product={cartPayload(p)} className="btn-lg" />
               </div>
             )}
+            {!owned && p.preview_path && <PreviewButton productId={p.id} title={p.title} type={p.type} poster={coverSrc(p)} />}
             <ul className="mt-6 space-y-2.5 border-t hairline pt-5 text-sm text-neutral-600">
               <li className="flex items-center gap-2.5"><ShieldCheck size={16} className="text-violet" />Paiement Mobile Money sécurisé via SaaSPay</li>
               <li className="flex items-center gap-2.5"><Lock size={16} className="text-violet" />{p.type === 'service' ? 'Prise de contact sous 24 h après paiement' : 'Accès débloqué dès la confirmation du paiement'}</li>
               <li className="flex items-center gap-2.5"><Smartphone size={16} className="text-violet" />Ordinateur, tablette et mobile</li>
             </ul>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <ShareButton title={p.title} path={`/produit/${p.slug}`} price={formatPrice(p.finalPrice)} />
+            <FavoriteButton product={saved} className="border border-neutral-200" />
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
@@ -121,6 +137,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           ...(p.faq.length ? [{ label: 'FAQ', content: <div className="max-w-3xl"><Accordion items={p.faq.map((f) => ({ q: f.q, a: f.a }))} /></div> }] : []),
         ]} />
       </section>
+
+      <RecentlyViewed excludeId={p.id} />
 
       {similar.length > 0 && (
         <section className="section border-t hairline bg-violet-50/50">

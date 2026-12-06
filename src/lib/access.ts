@@ -38,8 +38,10 @@ export async function issueCodesForOrder(order: Order) {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const row = await store().insert('access_codes', {
-          code: generateAccessCode(), order_id: order.id, product_id: it.product_id, email: order.email,
-          user_id: order.user_id, status: order.user_id ? 'redeemed' : 'active', redeemed_at: order.user_id ? new Date().toISOString() : null, note: null,
+          // Cadeau : le code est adressé au destinataire et reste actif jusqu'à ce qu'il le saisisse.
+          code: generateAccessCode(), order_id: order.id, product_id: it.product_id, email: order.gift_email ?? order.email,
+          user_id: order.gift_email ? null : order.user_id, status: !order.gift_email && order.user_id ? 'redeemed' : 'active',
+          redeemed_at: !order.gift_email && order.user_id ? new Date().toISOString() : null, note: order.gift_email ? `Cadeau de ${order.name}` : null,
         });
         out.push({ code: row.code, product_id: it.product_id, title: it.title });
         break;

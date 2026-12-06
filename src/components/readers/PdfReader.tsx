@@ -11,7 +11,7 @@ const WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type PdfDoc = any;
 
-export function PdfReader({ productId, title, initialPage, watermark }: { productId: string; title: string; initialPage: number; watermark: string }) {
+export function PdfReader({ productId, title, initialPage, watermark, src, trackProgress = true }: { productId: string; title: string; initialPage: number; watermark: string; src?: string; trackProgress?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -29,13 +29,13 @@ export function PdfReader({ productId, title, initialPage, watermark }: { produc
       try {
         const lib = await import(/* webpackIgnore: true */ PDFJS);
         lib.GlobalWorkerOptions.workerSrc = WORKER;
-        const d = await lib.getDocument({ url: `/api/content/${productId}`, withCredentials: true, disableStream: true, rangeChunkSize: 1024 * 1024 }).promise;
+        const d = await lib.getDocument({ url: src ?? `/api/content/${productId}`, withCredentials: true, disableStream: true, rangeChunkSize: 1024 * 1024 }).promise;
         if (cancelled) return;
         setDoc(d); setPages(d.numPages); setPage((p) => Math.min(p, d.numPages)); setState('ready');
       } catch (e) { console.error(e); if (!cancelled) setState('error'); }
     })();
     return () => { cancelled = true; };
-  }, [productId]);
+  }, [productId, src]);
 
   const render = useCallback(async () => {
     if (!doc || !canvas.current || !stage.current) return;
@@ -57,12 +57,12 @@ export function PdfReader({ productId, title, initialPage, watermark }: { produc
 
   // Progression (débouncée)
   useEffect(() => {
-    if (!pages) return;
+    if (!pages || !trackProgress) return;
     const t = setTimeout(() => {
       fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId, position: page, percent: Math.round((page / pages) * 100) }) }).catch(() => {});
     }, 800);
     return () => clearTimeout(t);
-  }, [page, pages, productId]);
+  }, [page, pages, productId, trackProgress]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShoppingBag, User, X, BookOpen, PlayCircle, FileText, Briefcase, Shield } from 'lucide-react';
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, Search, ShoppingBag, User, X, BookOpen, PlayCircle, FileText, Briefcase, Shield } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Logo } from '../ui/Basics';
@@ -10,6 +10,7 @@ import { Dropdown, dropdownItem } from '../ui/Interactive';
 import { useCart } from '../cart/CartProvider';
 import { CartDrawer } from '../cart/CartDrawer';
 import { SearchModal } from './SearchModal';
+import { useSavedList } from '../engage/store';
 
 export interface HeaderUser { name: string; email: string; role: string }
 
@@ -77,6 +78,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
               <Search size={16} /> Rechercher <kbd className="rounded border border-neutral-200 px-1.5 text-[11px] font-mono">⌘K</kbd>
             </button>
             <button onClick={() => setSearch(true)} className="btn-ghost h-10 w-10 p-0 md:hidden" aria-label="Rechercher"><Search size={19} /></button>
+            <FavLink />
             {user ? (
               <Dropdown trigger={
                 <button className="btn-ghost h-10 gap-2 px-2" aria-label="Mon compte">
@@ -127,5 +129,16 @@ export function Header({ user }: { user: HeaderUser | null }) {
       <SearchModal open={search} onClose={() => setSearch(false)} />
       <CartDrawer />
     </>
+  );
+}
+
+function FavLink() {
+  const { items, ready } = useSavedList('opl_favs');
+  const n = ready ? items.length : 0;
+  return (
+    <Link href="/favoris" className="btn-ghost relative h-10 w-10 p-0" aria-label={`Favoris${n ? `, ${n}` : ''}`}>
+      <Heart size={19} className={n ? 'fill-violet/15 text-violet' : ''} />
+      {n > 0 && <span key={n} className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] animate-pop-in place-items-center rounded-full bg-violet px-1 text-[10px] font-semibold text-white">{n}</span>}
+    </Link>
   );
 }

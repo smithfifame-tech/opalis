@@ -32,7 +32,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     count: items.reduce((s, i) => s + i.quantity, 0),
     remove: (id) => setItems((l) => l.filter((x) => x.productId !== id)),
     setQty: (id, q) => setItems((l) => l.map((x) => (x.productId === id ? { ...x, quantity: Math.max(1, Math.min(10, q)) } : x))),
-    clear: () => setItems([]),
+    clear: () => setItems((l) => (l.length ? [] : l)),
     has: (id) => items.some((x) => x.productId === id),
   }), [items, ready, open, add]);
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;

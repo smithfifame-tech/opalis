@@ -48,12 +48,27 @@ export async function sendOrderPaidEmail(order: Order, codes: { code: string; ti
   const codeBlock = codes.length ? `<p style="margin:24px 0 8px"><strong>Vos codes d’accès uniques</strong></p>
   ${codes.map((c) => `<div style="margin:0 0 8px;padding:14px 16px;background:#F4F0FC;border-radius:8px"><div style="font-size:13px;color:#351269">${esc(c.title)}</div><div style="font-family:monospace;font-size:20px;letter-spacing:.12em;color:#111111;margin-top:4px">${c.code}</div></div>`).join('')}
   <p style="font-size:14px;color:#52525B">Saisissez ce code sur <a href="${base}/deblocage" style="color:#6428C8">${base.replace(/^https?:\/\//, '')}/deblocage</a> après connexion. Chaque code est utilisable une seule fois.</p>` : '';
+  const giftNote = order.gift_email ? `<p style="padding:14px 16px;background:#F4F0FC;border-radius:8px">🎁 C’est un cadeau : <strong>${esc(order.gift_name ?? '')}</strong> (${esc(order.gift_email)}) vient de recevoir un e-mail avec ${codes.length > 1 ? 'les codes' : 'le code'} ci-dessous. Gardez-les au cas où il faudrait les lui renvoyer.</p>` : '';
   const html = await layout(`Commande ${order.number} confirmée`, `
-    <p>Bonjour ${esc(order.name)},</p><p>Votre paiement a été vérifié auprès de la passerelle. Merci pour votre confiance.</p>
+    <p>Bonjour ${esc(order.name)},</p><p>Votre paiement a été vérifié auprès de la passerelle. Merci pour votre confiance.</p>${giftNote}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;font-size:14px">${list}
     <tr><td style="padding:12px 0;font-weight:700">Total payé</td><td align="right" style="padding:12px 0;font-weight:700">${formatPrice(order.total)}</td></tr></table>
     ${codeBlock}`, { label: 'Accéder à ma bibliothèque', href: `${base}/compte/bibliotheque` });
   return sendEmail(order.email, `Votre commande ${order.number} est confirmée`, html, 'order_paid');
+}
+
+/** E-mail au destinataire d'un cadeau : message personnel + codes à débloquer. */
+export async function sendGiftEmail(order: Order, codes: { code: string; title: string }[]) {
+  if (!order.gift_email || !codes.length) return;
+  const base = siteUrl();
+  const msg = order.gift_message ? `<blockquote style="margin:20px 0;padding:16px 20px;border-left:3px solid #6428C8;background:#F4F0FC;border-radius:0 8px 8px 0;font-style:italic;color:#351269">« ${esc(order.gift_message).replace(/\n/g, '<br>')} »<br><span style="font-style:normal;font-size:13px;color:#52525B">— ${esc(order.name)}</span></blockquote>` : '';
+  const html = await layout(`${esc(order.name)} vous offre un cadeau`, `
+    <p>Bonjour ${esc(order.gift_name ?? '')},</p>
+    <p><strong>${esc(order.name)}</strong> vous a offert ${codes.length > 1 ? 'des contenus' : 'un contenu'} sur OPALIS.</p>${msg}
+    ${codes.map((c) => `<div style="margin:0 0 8px;padding:14px 16px;background:#F4F0FC;border-radius:8px"><div style="font-size:13px;color:#351269">${esc(c.title)}</div><div style="font-family:monospace;font-size:20px;letter-spacing:.12em;color:#111111;margin-top:4px">${c.code}</div></div>`).join('')}
+    <p style="font-size:14px;color:#52525B">Pour en profiter : créez votre compte gratuit avec cette adresse e-mail (${esc(order.gift_email)}) — votre cadeau s’ajoutera tout seul à votre bibliothèque. Vous pouvez aussi saisir le code sur ${base.replace(/^https?:\/\//, '')}/deblocage.</p>`,
+    { label: 'Ouvrir mon cadeau', href: `${base}/connexion?mode=inscription&email=${encodeURIComponent(order.gift_email)}&next=/compte/bibliotheque` });
+  return sendEmail(order.gift_email, `🎁 ${order.name} vous offre un cadeau sur OPALIS`, html, 'gift');
 }
 
 export async function sendPaymentFailedEmail(order: Order) {

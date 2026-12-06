@@ -19,7 +19,7 @@ export interface QA { q: string; a: string }
 export interface Product {
   id: string; slug: string; type: ProductType; title: string; subtitle: string; description: string;
   category_id: string | null; price: number; compare_at_price: number | null; currency: string;
-  cover_variant: number; cover_image: string | null; badge: string | null; featured: boolean; bestseller: boolean;
+  cover_variant: number; cover_image: string | null; preview_path: string | null; badge: string | null; featured: boolean; bestseller: boolean;
   status: 'published' | 'draft'; format: string | null; pages: number | null; duration: string | null;
   level: 'Débutant' | 'Intermédiaire' | 'Avancé' | null; language: string;
   features: string[]; includes: string[]; curriculum: CurriculumModule[]; faq: QA[];
@@ -38,7 +38,8 @@ export interface Order {
   id: string; number: string; user_id: string | null; email: string; name: string; phone: string;
   status: OrderStatus; payment_status: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
   subtotal: number; discount: number; total: number; currency: string; coupon_code: string | null;
-  affiliate_code: string | null; access_token: string; is_test: boolean; paid_at: string | null; created_at: string; updated_at: string;
+  affiliate_code: string | null; access_token: string; is_test: boolean;
+  gift_name: string | null; gift_email: string | null; gift_message: string | null; paid_at: string | null; created_at: string; updated_at: string;
 }
 export interface OrderItem {
   id: string; order_id: string; product_id: string; title: string; type: ProductType; unit_price: number; quantity: number;

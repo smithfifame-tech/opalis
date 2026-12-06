@@ -54,7 +54,7 @@ export function buildSeed() {
   const C = Object.fromEntries(categories.map((c) => [c.slug, c.id]));
 
   const base = {
-    currency: 'XOF', status: 'published' as const, language: 'Français', cover_image: null as string | null, file_path: null, file_name: null, video_chapters: [],
+    currency: 'XOF', status: 'published' as const, language: 'Français', cover_image: null as string | null, preview_path: null as string | null, file_path: null, file_name: null, video_chapters: [],
     compare_at_price: null, badge: null, featured: false, bestseller: false, format: null, pages: null, duration: null, level: null,
     curriculum: [], faq: [], delivery_days: null, created_at: now, updated_at: now,
   };
@@ -184,7 +184,7 @@ export function buildSeed() {
       id: uid(), number: `OPL-${++n}`, user_id: u.id, email: u.email, name: u.name, phone: u.phone ?? '+2290196000000',
       status, payment_status: status === 'paid' ? 'paid' : status === 'failed' ? 'failed' : 'pending',
       subtotal, discount: 0, total: subtotal, currency: 'XOF', coupon_code: null, affiliate_code: r() > 0.8 ? 'AMINA10' : null,
-      access_token: uid().replace(/-/g, ''), is_test: true, paid_at: status === 'paid' ? daysAgo(d) : null, created_at: daysAgo(d), updated_at: daysAgo(d),
+      access_token: uid().replace(/-/g, ''), is_test: true, gift_name: null, gift_email: null, gift_message: null, paid_at: status === 'paid' ? daysAgo(d) : null, created_at: daysAgo(d), updated_at: daysAgo(d),
     };
     orders.push(o);
     for (const pr of prods) {

@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { isDemoMode, store } from '@/lib/store';
 import { WelcomePopup } from '@/components/marketing/WelcomePopup';
+import { BackToTop, SpotlightTracker } from '@/components/motion/Effects';
 import { AffiliateTracker } from '@/components/layout/AffiliateTracker';
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main id="contenu" className="min-h-[60vh]">{children}</main>
       <Footer settings={settings} />
       <AffiliateTracker />
+      <SpotlightTracker />
+      <BackToTop />
       {welcome && <WelcomePopup loggedIn={false} code={welcome.code} />}
     </>
   );

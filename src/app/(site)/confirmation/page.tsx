@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BookOpen, Clock, KeyRound, Mail, PackageCheck, Receipt } from 'lucide-react';
+import { BookOpen, Clock, KeyRound, Mail, PackageCheck, Receipt, Gift } from 'lucide-react';
 import { ErrorArt, SuccessArt } from '@/components/illustrations/Art';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { getCurrentUser, isAdmin } from '@/lib/auth';
@@ -60,12 +60,12 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
         <div className="text-center">
           <SuccessArt className="mx-auto w-44" />
           <p className="eyebrow mt-6 justify-center">Paiement vérifié</p>
-          <h1 className="mt-3 text-display-md">Merci {order.name.split(' ')[0]}, votre commande est confirmée.</h1>
+          <h1 className="mt-3 text-display-md">{order.gift_email ? `Merci ${order.name.split(' ')[0]}, votre cadeau est confirmé.` : `Merci ${order.name.split(' ')[0]}, votre commande est confirmée.`}</h1>
           <p className="mt-4 text-neutral-600">La transaction a été vérifiée auprès de la passerelle {order.is_test ? '(mode test)' : 'SaaSPay'} le {formatDateTime(order.paid_at)}.</p>
         </div>
 
         <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 sm:grid-cols-3">
-          {[[Receipt, 'Référence', order.number], [Mail, 'E-mail destinataire', order.email], [PackageCheck, 'Livraison', 'Numérique · immédiate']].map(([I, k, v]) => {
+          {[[Receipt, 'Référence', order.number], [Mail, order.gift_email ? 'Offert à' : 'E-mail destinataire', order.gift_email ? `${order.gift_name} · ${order.gift_email}` : order.email], [PackageCheck, 'Livraison', 'Numérique · immédiate']].map(([I, k, v]) => {
             const Icon = I as typeof Mail;
             return <div key={k as string} className="bg-white p-5"><p className="flex items-center gap-2 text-xs text-neutral-500"><Icon size={14} />{k as string}</p><p className="mt-1.5 truncate font-semibold">{v as string}</p></div>;
           })}
@@ -91,6 +91,13 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
           <div className="mt-4 flex justify-between border-t hairline pt-4 font-semibold"><span>Total payé</span><span className="tabular">{formatPrice(order.total)}</span></div>
         </section>
 
+        {order.gift_email ? (
+          <section className="mt-8 rounded-xl bg-violet-deep p-6 text-white md:p-8">
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-white"><Gift size={20} />Votre cadeau est parti</h2>
+            <p className="mt-3 text-white/80"><strong className="text-white">{order.gift_name}</strong> vient de recevoir un e-mail à <strong className="text-white">{order.gift_email}</strong> avec {codes.length > 1 ? 'ses codes' : 'son code'} d’accès{order.gift_message ? ' et votre message' : ''}. En créant son compte avec cette adresse, le contenu s’ajoute tout seul à sa bibliothèque.</p>
+            <p className="mt-3 text-sm text-white/60">Les codes ci-dessus restent visibles ici et dans votre e-mail de confirmation, au cas où il faudrait les lui transmettre autrement (WhatsApp, SMS…).</p>
+          </section>
+        ) : (
         <section className="mt-8 rounded-xl bg-violet-deep p-6 text-white md:p-8">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-white"><KeyRound size={20} />Accéder à vos produits</h2>
           <ol className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -105,6 +112,7 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
               : <><Link href={`/connexion?mode=inscription&email=${encodeURIComponent(order.email)}&next=/compte/bibliotheque`} className="btn-white">Créer mon compte</Link><Link href="/deblocage" className="btn border border-white/40 text-white hover:bg-white/10">Utiliser un code</Link></>}
           </div>
         </section>
+        )}
       </div>
     </div>
   );

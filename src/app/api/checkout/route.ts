@@ -16,6 +16,7 @@ export const POST = handle(async (req: Request) => {
   const order = await createOrder({
     items, couponCode: str(b.coupon, 40) || null, email: user?.email ?? str(b.email, 200), name: str(b.name, 120), phone: str(b.phone, 30),
     acceptTerms: b.acceptTerms === true, userId: user?.id ?? null, affiliateCode: str(b.affiliate, 30) || null,
+    gift: b.gift && typeof b.gift === 'object' ? { name: str((b.gift as Record<string, unknown>).name, 80), email: str((b.gift as Record<string, unknown>).email, 200), message: str((b.gift as Record<string, unknown>).message, 500) } : null,
   });
   if (user && !user.phone) await store().update('users', { eq: { id: user.id } }, { phone: order.phone });
   const pay = await initPayment(order);

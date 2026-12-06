@@ -18,11 +18,11 @@ export async function POST(req: Request) {
         const user = await getCurrentUser();
         if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) throw new Error('Réservé aux administrateurs.');
         const isCover = /^covers\/[0-9a-f-]{36}\//.test(pathname);
-        const isFile = /^products\/[0-9a-f-]{36}\//.test(pathname);
+        const isFile = /^(products|previews)\/[0-9a-f-]{36}\//.test(pathname);
         if (!isCover && !isFile) throw new Error('Dossier non autorisé.');
         return {
           allowedContentTypes: isCover ? IMAGE_TYPES : FILE_TYPES,
-          maximumSizeInBytes: isCover ? 8 * 1024 * 1024 : 2 * 1024 * 1024 * 1024,
+          maximumSizeInBytes: isCover ? 8 * 1024 * 1024 : pathname.startsWith('previews/') ? 300 * 1024 * 1024 : 2 * 1024 * 1024 * 1024,
           addRandomSuffix: true,
         };
       },
