@@ -29,7 +29,10 @@ export function ProductCard({ p, priority = false }: { p: ProductView; priority?
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
-          <span className="truncate">{p.sellerName ? <>par <span className="font-medium text-violet-deep">{p.sellerName}</span></> : p.categoryName}</span>
+          <span className="flex min-w-0 items-center gap-1.5">{p.sellerName ? <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {p.sellerLogo ? <img src={p.sellerLogo} alt="" loading="lazy" className="h-4 w-4 shrink-0 rounded-full object-cover" /> : null}
+            <span className="truncate">par <span className="font-medium text-violet-deep">{p.sellerName}</span></span></> : <span className="truncate">{p.categoryName}</span>}</span>
           {meta[1] && <span className="inline-flex shrink-0 items-center gap-1"><Icon size={13} />{meta[1] as string}</span>}
         </div>
         <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink"><Link href={`/produit/${p.slug}`} className="hover:text-violet-deep">{p.title}</Link></h3>

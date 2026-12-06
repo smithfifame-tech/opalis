@@ -35,12 +35,19 @@ export async function applyAsSellerAction(_: SellerResult, fd: FormData): Promis
   if (doc.size > 4 * 1024 * 1024) return err('Pièce d’identité trop lourde (4 Mo maximum).');
   if (!/^image\/|application\/pdf/.test(doc.type)) return err('La pièce d’identité doit être une image ou un PDF.');
   const up = await uploadProductFile(user.id, doc, 'kyc');
+  const photo = fd.get('logo');
+  let logoPath: string | null = null;
+  if (photo instanceof File && photo.size) {
+    if (!/^image\/(jpeg|png|webp)$/.test(photo.type) || photo.size > 3 * 1024 * 1024) return err('Photo de profil : image JPG, PNG ou WebP de 3 Mo maximum.');
+    logoPath = (await uploadProductFile(user.id, photo, 'covers')).path;
+  }
   const data = { shop_name: shop, legal_name: legal, bio, specialty, phone, network, country: 'BJ', id_document: up.path, status: 'pending' as const, review_note: null };
   if (existing) {
     if (existing.id_document) await deleteStoredFile(existing.id_document);
-    await store().update('sellers', { eq: { id: existing.id } }, { ...data, slug: await uniqueShopSlug(shop, existing.id) });
+    if (logoPath && existing.logo) await deleteStoredFile(existing.logo).catch(() => {});
+    await store().update('sellers', { eq: { id: existing.id } }, { ...data, ...(logoPath ? { logo: logoPath } : {}), slug: await uniqueShopSlug(shop, existing.id) });
   } else {
-    await store().insert('sellers', { ...data, user_id: user.id, slug: await uniqueShopSlug(shop), logo: null, commission_percent: null, approved_at: null });
+    await store().insert('sellers', { ...data, user_id: user.id, slug: await uniqueShopSlug(shop), logo: logoPath, banner: null, commission_percent: null, approved_at: null });
   }
   const { sendAdminSellerApplication } = await import('@/lib/emails');
   await sendAdminSellerApplication(shop, user.email).catch(() => {});
@@ -162,6 +169,33 @@ export async function saveShopAction(_: SellerResult, fd: FormData): Promise<Sel
   await store().update('sellers', { eq: { id: seller.id } }, patch as never);
   revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`);
   return ok('Boutique mise à jour.');
+}
+
+/* ── Photo de profil et couverture de la boutique (enregistrées dès la sélection) ── */
+export async function uploadShopImageAction(kind: 'logo' | 'banner', fd: FormData): Promise<SellerResult> {
+  const { seller } = await requireSeller();
+  if (kind !== 'logo' && kind !== 'banner') return err('Type d’image inconnu.');
+  const file = fd.get('image');
+  if (!(file instanceof File) || !file.size) return err('Choisissez une image.');
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) return err('Format accepté : JPG, PNG ou WebP.');
+  if (file.size > 3 * 1024 * 1024) return err('Image trop lourde (3 Mo maximum).');
+  const up = await uploadProductFile(seller.id, file, 'covers');
+  const old = seller[kind];
+  await store().update('sellers', { eq: { id: seller.id } }, { [kind]: up.path } as never);
+  if (old) await deleteStoredFile(old).catch(() => {});
+  revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`); revalidatePath('/', 'layout');
+  return ok(kind === 'logo' ? 'Photo de profil mise à jour.' : 'Couverture de la boutique mise à jour.');
+}
+
+export async function removeShopImageAction(kind: 'logo' | 'banner'): Promise<SellerResult> {
+  const { seller } = await requireSeller();
+  if (kind !== 'logo' && kind !== 'banner') return err('Type d’image inconnu.');
+  const old = seller[kind];
+  if (!old) return ok('Rien à retirer.');
+  await store().update('sellers', { eq: { id: seller.id } }, { [kind]: null } as never);
+  await deleteStoredFile(old).catch(() => {});
+  revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`);
+  return ok(kind === 'logo' ? 'Photo de profil retirée.' : 'Couverture retirée : la couverture automatique est utilisée.');
 }
 
 /* ── Retraits ── */

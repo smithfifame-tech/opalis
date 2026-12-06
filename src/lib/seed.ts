@@ -178,7 +178,7 @@ export function buildSeed() {
   // Vendeur certifié de démonstration, propriétaire de deux produits
   const demoSeller: Seller = {
     id: uid(), user_id: sellerUser.id, shop_name: 'Studio Akplogan', slug: 'studio-akplogan', bio: 'Designer et formateur basé à Cotonou. Je partage mes méthodes pour créer des visuels professionnels et vendre ses services en ligne.',
-    specialty: 'Design & freelance', logo: null, legal_name: 'Rodrigue Akplogan', phone: '+2290196112233', network: 'mtn_bj', country: 'BJ', id_document: null,
+    specialty: 'Design & freelance', logo: null, banner: null, legal_name: 'Rodrigue Akplogan', phone: '+2290196112233', network: 'mtn_bj', country: 'BJ', id_document: null,
     status: 'approved', review_note: null, commission_percent: null, approved_at: daysAgo(28), created_at: daysAgo(30), updated_at: daysAgo(28),
   };
   for (const slug of ['le-systeme-freelance', 'pack-contrats-freelance']) if (P[slug]) P[slug].seller_id = demoSeller.id;

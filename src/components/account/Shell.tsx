@@ -11,7 +11,7 @@ export interface NavItem { href: string; label: string; icon: keyof typeof ICONS
 const ICONS = { Home, User, Package, BookOpen, GraduationCap, FileText, Bell, LifeBuoy, Settings, KeyRound, Shield, Store, Wallet, PlusCircle, BarChart3, Boxes, Rocket };
 
 /** Coque à barre latérale, partagée par l'espace client (variante claire). */
-export function SidebarShell({ nav, user, children, footer }: { nav: NavItem[]; user: { name: string; email: string; role: string }; children: React.ReactNode; footer?: React.ReactNode }) {
+export function SidebarShell({ nav, user, children, footer }: { nav: NavItem[]; user: { name: string; email: string; role: string; avatar?: string | null }; children: React.ReactNode; footer?: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -23,7 +23,10 @@ export function SidebarShell({ nav, user, children, footer }: { nav: NavItem[]; 
     <div className="flex h-full flex-col">
       <div className="flex h-[72px] items-center justify-between px-6"><Link href="/"><Logo /></Link><button onClick={() => setOpen(false)} className="btn-ghost h-9 w-9 p-0 lg:hidden" aria-label="Fermer"><X size={18} /></button></div>
       <div className="mx-4 flex items-center gap-3 rounded-lg bg-violet-50 p-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet font-semibold text-white">{user.name[0]?.toUpperCase()}</span>
+        {user.avatar
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={user.avatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet font-semibold text-white">{user.name[0]?.toUpperCase()}</span>}
         <div className="min-w-0"><p className="truncate text-sm font-semibold">{user.name}</p><p className="truncate text-xs text-neutral-500">{user.email}</p></div>
       </div>
       <nav className="mt-6 flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Espace client">

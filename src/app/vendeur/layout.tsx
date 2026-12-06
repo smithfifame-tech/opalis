@@ -3,6 +3,7 @@ import { ExternalLink, User } from 'lucide-react';
 import { SidebarShell, type NavItem } from '@/components/account/Shell';
 import { requireSeller } from '@/lib/marketplace';
 import { store } from '@/lib/store';
+import { shopLogoSrc } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export default async function SellerLayout({ children }: { children: React.React
     { href: '/vendeur/boutique', label: 'Ma boutique', icon: 'Store' },
   ];
   return (
-    <SidebarShell nav={nav} user={{ name: seller.shop_name, email: user.email, role: 'seller' }}
+    <SidebarShell nav={nav} user={{ name: seller.shop_name, email: user.email, role: 'seller', avatar: shopLogoSrc(seller) }}
       footer={<>
         <Link href={`/vendeurs/${seller.slug}`} target="_blank" className="mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-violet hover:bg-violet-50"><ExternalLink size={18} />Voir ma boutique</Link>
         <Link href="/compte" className="mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-neutral-600 hover:bg-neutral-100"><User size={18} />Mon compte client</Link>

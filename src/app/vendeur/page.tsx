@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Plus, Rocket, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, Plus, Rocket, Wallet } from 'lucide-react';
 import { AdminTitle } from '@/components/admin/AdminShell';
 import { AreaChart, BarList, StatCard } from '@/components/admin/Charts';
 import { requireSeller, sellerWallet, marketplaceConfig } from '@/lib/marketplace';
@@ -39,6 +39,14 @@ export default async function SellerHome() {
           </div>
         </div>
       </div>
+      {(!seller.logo || !seller.banner) && (
+        <Link href="/vendeur/boutique" className="group mb-6 flex items-center gap-4 rounded-xl border border-violet-200 bg-violet-50 p-4 transition hover:border-violet">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet text-white"><Camera size={19} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold text-violet-deep">{!seller.logo && !seller.banner ? 'Ajoutez votre photo de profil et la couverture de votre boutique' : !seller.logo ? 'Ajoutez votre photo de profil' : 'Ajoutez la couverture de votre boutique'}</span>
+            <span className="block text-sm text-neutral-600">Une boutique avec un visage inspire confiance : elle apparaît sur vos produits, votre page et les liens partagés.</span></span>
+          <ArrowRight size={18} className="shrink-0 text-violet transition-transform group-hover:translate-x-1" />
+        </Link>
+      )}
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Gains sur 30 jours" value={formatPrice(month)} />
         <StatCard label="Gains totaux" value={formatPrice(wallet.earned)} />

@@ -9,12 +9,18 @@ import { getSellerBySlug } from '@/lib/marketplace';
 import { decorate } from '@/lib/catalog';
 import { store } from '@/lib/store';
 import { formatDate } from '@/lib/format';
+import { autoBannerSrc, shopBannerSrc } from '@/lib/media';
+import { siteUrl } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const s = await getSellerBySlug((await params).slug);
-  return s?.status === 'approved' ? { title: `${s.shop_name} — boutique`, description: s.bio.slice(0, 160) } : { title: 'Boutique introuvable' };
+  if (s?.status !== 'approved') return { title: 'Boutique introuvable' };
+  // Aperçu des liens partagés (WhatsApp, Facebook) : la couverture de la boutique, sinon la couverture automatique
+  const b = shopBannerSrc(s);
+  const image = b ? `${siteUrl()}${b}` : autoBannerSrc(s);
+  return { title: `${s.shop_name} — boutique`, description: s.bio.slice(0, 160), openGraph: { title: s.shop_name, description: s.bio.slice(0, 160), images: [{ url: image, width: 1600, height: 500 }] } };
 }
 
 export default async function ShopPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -22,17 +28,23 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
   if (!seller || seller.status !== 'approved') notFound();
   const { rows } = await store().list('products', { eq: { seller_id: seller.id, status: 'published' }, order: { column: 'sales_count', ascending: false } });
   const products = await decorate(rows);
+  const banner = shopBannerSrc(seller);
   const sales = rows.reduce((t, p) => t + p.sales_count, 0);
   const rated = rows.filter((p) => p.reviews_count > 0);
   const rating = rated.length ? rated.reduce((t, p) => t + p.rating, 0) / rated.length : null;
   return (
     <>
-      <section className="relative overflow-hidden bg-violet-deep text-white">
-        <div aria-hidden className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-violet opacity-60 blur-3xl" />
-        <div className="container relative py-12 md:py-16">
+      <section className="relative isolate overflow-hidden bg-violet-deep text-white">
+        <div aria-hidden className="absolute inset-0 -z-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={banner ?? autoBannerSrc(seller)} alt="" className={`h-full w-full object-cover ${banner ? '' : 'grayscale'}`} />
+          <div className={`absolute inset-0 ${banner ? 'bg-gradient-to-t from-violet-deep via-violet-deep/75 to-ink/30' : 'bg-violet-deep/85 mix-blend-multiply'}`} />
+          <div className="absolute inset-0 bg-gradient-to-t from-violet-deep/90 via-transparent to-transparent" />
+        </div>
+        <div className="container relative pb-12 pt-10 md:pb-16 md:pt-14">
           <div className="[&_*]:!text-white/70"><Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Boutiques', href: '/boutique' }, { label: seller.shop_name }]} /></div>
-          <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-center">
-            <div className="rounded-full bg-white p-1.5 shadow-lift"><ShopAvatar seller={seller} size={96} /></div>
+          <div className="mt-24 flex flex-col gap-6 md:mt-32 md:flex-row md:items-end">
+            <div className="w-fit rounded-full bg-white p-1.5 shadow-lift"><ShopAvatar seller={seller} size={112} /></div>
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-3"><h1 className="text-display-md text-white">{seller.shop_name}</h1><CertifiedBadge /></div>
               {seller.specialty && <p className="mt-1 text-violet-200">{seller.specialty}</p>}

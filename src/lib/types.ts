@@ -50,7 +50,7 @@ export interface OrderItem {
 }
 export type SellerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export interface Seller {
-  id: string; user_id: string; shop_name: string; slug: string; bio: string; specialty: string; logo: string | null;
+  id: string; user_id: string; shop_name: string; slug: string; bio: string; specialty: string; logo: string | null; banner: string | null;
   legal_name: string; phone: string; network: string; country: string; id_document: string | null;
   status: SellerStatus; review_note: string | null; commission_percent: number | null; approved_at: string | null; created_at: string; updated_at: string;
 }
