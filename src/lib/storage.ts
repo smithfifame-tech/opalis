@@ -69,7 +69,7 @@ export async function resolveProductFile(filePath: string): Promise<ResolvedFile
 }
 
 /** Envoi côté serveur (petits fichiers, ou mode démo). */
-export async function uploadProductFile(productId: string, file: File, folder: 'products' | 'covers' | 'previews' = 'products'): Promise<{ path: string; name: string }> {
+export async function uploadProductFile(productId: string, file: File, folder: 'products' | 'covers' | 'previews' | 'kyc' = 'products'): Promise<{ path: string; name: string }> {
   const name = safeName(file.name || 'fichier');
   if (isBlobConfigured()) {
     const b = await blobPut(`${folder}/${productId}/${name}`, file, { access: 'private', addRandomSuffix: true, contentType: file.type || mimeOf(name) });
@@ -77,7 +77,8 @@ export async function uploadProductFile(productId: string, file: File, folder: '
   }
   if (!isSupabaseConfigured() && isPostgresConfigured()) {
     // Sans clé de stockage : fichier conservé dans PostgreSQL (table privée, jamais exposée)
-    const [row] = await sql()<{ id: string }[]>`insert into files (product_id, name, mime, size, data) values (${productId}, ${name}, ${mimeOf(name)}, ${file.size}, ${Buffer.from(await file.arrayBuffer())}) returning id`;
+    const owner = (await sql()`select 1 from products where id = ${productId}`).length ? productId : null;
+    const [row] = await sql()<{ id: string }[]>`insert into files (product_id, name, mime, size, data) values (${owner}, ${name}, ${mimeOf(name)}, ${file.size}, ${Buffer.from(await file.arrayBuffer())}) returning id`;
     return { path: `db:${row.id}`, name };
   }
   if (!isSupabaseConfigured()) {

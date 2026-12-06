@@ -9,7 +9,7 @@ export async function getSettings(): Promise<StoreSettings> {
   try {
     await (await import('./bootstrap')).ensureCatalog();
     const row = await store().get('settings', SETTINGS_ID);
-    return { ...DEFAULT_SETTINGS, ...(row?.data ?? {}), announcement: { ...DEFAULT_SETTINGS.announcement, ...(row?.data?.announcement ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...(row?.data ?? {}), announcement: { ...DEFAULT_SETTINGS.announcement, ...(row?.data?.announcement ?? {}) }, marketplace: { ...DEFAULT_SETTINGS.marketplace!, ...(row?.data?.marketplace ?? {}) } };
   } catch {
     return DEFAULT_SETTINGS;
   }

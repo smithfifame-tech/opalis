@@ -19,7 +19,7 @@ export interface QA { q: string; a: string }
 export interface Product {
   id: string; slug: string; type: ProductType; title: string; subtitle: string; description: string;
   category_id: string | null; price: number; compare_at_price: number | null; currency: string;
-  cover_variant: number; cover_image: string | null; preview_path: string | null; badge: string | null; featured: boolean; bestseller: boolean;
+  cover_variant: number; cover_image: string | null; preview_path: string | null; seller_id: string | null; badge: string | null; featured: boolean; bestseller: boolean;
   status: 'published' | 'draft'; format: string | null; pages: number | null; duration: string | null;
   level: 'Débutant' | 'Intermédiaire' | 'Avancé' | null; language: string;
   features: string[]; includes: string[]; curriculum: CurriculumModule[]; faq: QA[];
@@ -43,6 +43,21 @@ export interface Order {
 }
 export interface OrderItem {
   id: string; order_id: string; product_id: string; title: string; type: ProductType; unit_price: number; quantity: number;
+  seller_id: string | null; commission: number; seller_amount: number;
+}
+export type SellerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+export interface Seller {
+  id: string; user_id: string; shop_name: string; slug: string; bio: string; specialty: string; logo: string | null;
+  legal_name: string; phone: string; network: string; country: string; id_document: string | null;
+  status: SellerStatus; review_note: string | null; commission_percent: number | null; approved_at: string | null; created_at: string; updated_at: string;
+}
+export interface SellerLedgerEntry {
+  id: string; seller_id: string; kind: 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'; amount: number;
+  order_id: string | null; order_item_id: string | null; withdrawal_id: string | null; available_at: string; note: string | null; created_at: string;
+}
+export interface Withdrawal {
+  id: string; seller_id: string; amount: number; phone: string; network: string; status: 'requested' | 'processing' | 'paid' | 'rejected' | 'failed';
+  provider_payout_id: string | null; idempotency_key: string; reference: string | null; note: string | null; processed_at: string | null; created_at: string; updated_at: string;
 }
 
 export interface PaymentTransaction {
@@ -90,6 +105,7 @@ export interface StoreSettings {
   store_name: string; tagline: string; contact_email: string; contact_phone: string; address: string;
   currency: string; announcement: { enabled: boolean; text: string; link_label: string; link_href: string };
   socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
+  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number };
 }
 export interface SettingsRow { id: string; data: StoreSettings; updated_at: string }
 
@@ -99,5 +115,6 @@ export interface Tables {
   coupons: Coupon; promotions: Promotion; affiliates: Affiliate; service_requests: ServiceRequest; tickets: Ticket;
   ticket_messages: TicketMessage; notifications: Notification; email_logs: EmailLog; newsletter: NewsletterSub;
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
+  sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal;
 }
 export type TableName = keyof Tables;

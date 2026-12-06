@@ -16,6 +16,16 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
     ['Droit de rétractation', 'Conformément à la nature des contenus numériques, le client reconnaît que l’exécution commence dès la confirmation du paiement. Voir la politique de remboursement.'],
     ['Litiges', 'En cas de différend, une solution amiable sera recherchée en priorité. À défaut, les juridictions compétentes du siège de l’éditeur seront saisies.'],
   ] },
+  vendeurs: { title: 'Conditions des vendeurs', sections: [
+    ['Certification', 'Toute personne peut demander à vendre sur la plateforme. La boutique est ouverte après vérification de l’identité et du sérieux du projet par l’équipe. La certification peut être suspendue en cas de manquement.'],
+    ['Contenus autorisés', 'Le vendeur publie uniquement des contenus dont il détient les droits : ebooks, formations, documents, modèles et prestations. Les contenus illicites, trompeurs, plagiés ou contraires aux bonnes mœurs sont interdits et retirés.'],
+    ['Commission', 'La plateforme prélève une commission sur le prix payé par le client pour chaque vente (taux affiché dans l’espace vendeur au moment de la vente). Le solde revient au vendeur.'],
+    ['Portefeuille et délai de sécurité', 'Chaque vente crédite le portefeuille du vendeur. Les gains deviennent retirables après un court délai de sécurité destiné à couvrir les remboursements et les litiges.'],
+    ['Retraits', 'Le vendeur demande un retrait vers son numéro Mobile Money enregistré. Les retraits sont envoyés via la passerelle SaaSPay ou par l’équipe de la plateforme. Les frais éventuels de l’opérateur peuvent s’appliquer.'],
+    ['Remboursements', 'En cas de remboursement d’une commande, le montant correspondant est déduit du portefeuille du vendeur.'],
+    ['Engagements', 'Le vendeur répond aux questions de ses clients, livre les prestations dans les délais annoncés et maintient ses contenus à jour. Il est seul responsable de ses obligations fiscales et sociales.'],
+    ['Données d’identité', 'La pièce d’identité transmise est conservée de manière privée, consultable uniquement par l’équipe chargée de la vérification, et supprimée sur demande à la fermeture de la boutique.'],
+  ] },
   confidentialite: { title: 'Politique de confidentialité', sections: [
     ['Données collectées', 'Nom, adresse e-mail, numéro de téléphone (paiement Mobile Money), historique de commandes et progression de lecture.'],
     ['Finalités', 'Exécution des commandes, accès aux contenus, support client, envoi d’e-mails transactionnels et, avec consentement, de la newsletter.'],

@@ -28,7 +28,7 @@ export function ProductCard({ p, priority = false }: { p: ProductView; priority?
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
-          <span className="truncate">{p.categoryName}</span>
+          <span className="truncate">{p.sellerName ? <>par <span className="font-medium text-violet-deep">{p.sellerName}</span></> : p.categoryName}</span>
           {meta[1] && <span className="inline-flex shrink-0 items-center gap-1"><Icon size={13} />{meta[1] as string}</span>}
         </div>
         <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink"><Link href={`/produit/${p.slug}`} className="hover:text-violet-deep">{p.title}</Link></h3>

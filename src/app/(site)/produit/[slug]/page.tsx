@@ -55,6 +55,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <h1 className="mt-5 text-display-md">{p.title}</h1>
           <p className="mt-3 text-lg text-neutral-600">{p.subtitle}</p>
+          {p.sellerName && p.sellerSlug && (
+            <Link href={`/vendeurs/${p.sellerSlug}`} className="group mt-4 inline-flex items-center gap-2.5 rounded-full border border-neutral-200 py-1 pl-1 pr-4 text-sm transition hover:border-violet hover:bg-violet-50">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-violet text-xs font-semibold text-white">{p.sellerName.slice(0, 1).toUpperCase()}</span>
+              <span>Vendu par <strong className="group-hover:text-violet-deep">{p.sellerName}</strong></span><BadgeCheck size={15} className="text-violet" />
+            </Link>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm"><Rating value={p.rating} count={p.reviews_count} /><span className="text-neutral-500">{p.sales_count.toLocaleString('fr-FR')} {p.type === 'service' ? 'commandes' : 'ventes'}</span></div>
 
           <div className="mt-8 rounded-xl border border-neutral-200 p-6">

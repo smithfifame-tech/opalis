@@ -35,7 +35,7 @@ export default async function PaymentsAdmin() {
   return (
     <>
       <AdminTitle title="Paiements" intro="Transactions SaaSPay (Mobile Money). Une commande n’est livrée qu’après relecture de la transaction auprès de l’API." />
-      <section id="configuration" className="card mb-6 grid gap-8 p-6 md:p-8 lg:grid-cols-[1fr_1.1fr]">
+      <section id="configuration" className="card mb-6 grid gap-8 p-6 md:p-8 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <div>
           <p className="eyebrow">Configuration SaaSPay</p>
           <h2 className="mt-2 text-2xl font-semibold">{ready ? (cfg.env === 'live' ? 'Paiements réels actifs' : 'SaaSPay test actif') : 'Activer les paiements Mobile Money'}</h2>

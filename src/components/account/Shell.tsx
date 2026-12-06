@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, BookOpen, FileText, GraduationCap, Home, LifeBuoy, LogOut, Menu, Package, Settings, User, X, KeyRound, Shield } from 'lucide-react';
+import { Bell, BookOpen, FileText, GraduationCap, Home, LifeBuoy, LogOut, Menu, Package, Settings, User, X, KeyRound, Shield, Store, Wallet, PlusCircle, BarChart3, Boxes } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Logo } from '../ui/Basics';
 
 export interface NavItem { href: string; label: string; icon: keyof typeof ICONS; badge?: number }
-const ICONS = { Home, User, Package, BookOpen, GraduationCap, FileText, Bell, LifeBuoy, Settings, KeyRound, Shield };
+const ICONS = { Home, User, Package, BookOpen, GraduationCap, FileText, Bell, LifeBuoy, Settings, KeyRound, Shield, Store, Wallet, PlusCircle, BarChart3, Boxes };
 
 /** Coque à barre latérale, partagée par l'espace client (variante claire). */
 export function SidebarShell({ nav, user, children, footer }: { nav: NavItem[]; user: { name: string; email: string; role: string }; children: React.ReactNode; footer?: React.ReactNode }) {
@@ -16,7 +16,7 @@ export function SidebarShell({ nav, user, children, footer }: { nav: NavItem[]; 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
-  const isActive = (href: string) => (href === '/compte' ? pathname === href : pathname.startsWith(href));
+  const isActive = (href: string) => (href === '/compte' || href === '/vendeur' || href === '/vendeur/produits' ? pathname === href : pathname.startsWith(href));
   async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/'); router.refresh(); }
 
   const side = (

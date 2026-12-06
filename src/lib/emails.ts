@@ -84,6 +84,20 @@ export async function sendAdminOrderNotification(order: Order) {
   return sendEmail(to, `Nouvelle commande ${order.number}`, html, 'admin_order');
 }
 
+export async function sendAdminWithdrawalNotification(seller: { shop_name: string; phone: string }, amount: number) {
+  const to = process.env.ADMIN_NOTIFICATION_EMAIL || (await getSettings()).contact_email;
+  const html = await layout('Demande de retrait vendeur', `<p><strong>${esc(seller.shop_name)}</strong> demande un retrait de <strong>${formatPrice(amount)}</strong> vers ${esc(seller.phone)}.</p>`,
+    { label: 'Traiter le retrait', href: `${siteUrl()}/admin/retraits` });
+  return sendEmail(to, `Retrait demandé — ${seller.shop_name}`, html, 'admin_withdrawal');
+}
+
+export async function sendAdminSellerApplication(shopName: string, email: string) {
+  const to = process.env.ADMIN_NOTIFICATION_EMAIL || (await getSettings()).contact_email;
+  const html = await layout('Nouvelle demande vendeur', `<p><strong>${esc(shopName)}</strong> (${esc(email)}) demande à vendre sur la plateforme.</p>`,
+    { label: 'Examiner la demande', href: `${siteUrl()}/admin/vendeurs` });
+  return sendEmail(to, `Demande vendeur — ${shopName}`, html, 'admin_seller');
+}
+
 export async function sendWelcomeEmail(name: string, email: string) {
   const html = await layout('Bienvenue', `<p>Bonjour ${esc(name)},</p><p>Votre compte est créé. Retrouvez vos achats, factures et formations dans votre espace client.</p>`,
     { label: 'Ouvrir mon espace', href: `${siteUrl()}/compte` });

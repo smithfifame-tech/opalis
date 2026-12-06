@@ -228,6 +228,7 @@ async function fulfillOrder(order: Order) {
       await s.insert('service_requests', { service_id: it.product_id, name: order.name, email: order.email, phone: order.phone, message: `Prestation commandée et payée — commande ${order.number}.`, budget: null, status: 'new' });
     }
   }
+  await (await import('./marketplace')).creditSellerSales(order).catch((e) => console.error('[marketplace] crédit vendeur', e));
   if (order.coupon_code) {
     const c = await s.findOne('coupons', { code: order.coupon_code });
     if (c) await s.update('coupons', { eq: { id: c.id } }, { uses: c.uses + 1 });
@@ -294,4 +295,57 @@ export async function checkSaspaySetup(cfg: SaspayConfig): Promise<SaspaySetupCh
     const msg = (e as Error).message;
     return { keyOk: !/SaaSPay 40[13]/.test(msg), keyError: /SaaSPay 40[13]/.test(msg) ? 'Clé refusée par SaaSPay (invalide, révoquée ou d’un autre environnement).' : `SaaSPay injoignable : ${msg}`, webhook: null };
   }
+}
+
+/* ── Retraits vendeurs (payouts SaaSPay) ──
+   POST /payouts/initialize/ (clé PAYOUT ou BOTH + IP du serveur autorisée chez SaaSPay), GET /payouts/{id}/verify/.
+   L'en-tête Idempotency-Key empêche un double envoi si la requête est rejouée. */
+export const FALLBACK_NETWORKS = [
+  { code: 'mtn_bj', name: 'MTN Mobile Money' }, { code: 'moov_bj', name: 'Moov Money' }, { code: 'celtiis_bj', name: 'Celtiis Cash' },
+];
+export async function saspayNetworks(): Promise<{ code: string; name: string }[]> {
+  try {
+    const cfg = await saspayConfig();
+    if (!saspayKeyMatchesEnv(cfg)) return FALLBACK_NETWORKS;
+    const r = await saspayCall<{ results?: { code: string; name: string; is_active?: boolean }[] }>('GET', '/networks/?page_size=100', undefined, cfg);
+    const list = (r.results ?? []).filter((n) => n.is_active !== false && /_bj$/i.test(n.code)).map((n) => ({ code: n.code, name: n.name }));
+    return list.length ? list : FALLBACK_NETWORKS;
+  } catch { return FALLBACK_NETWORKS; }
+}
+
+export class PayoutError extends Error { constructor(message: string, public code: string) { super(message); } }
+
+export async function saspayPayout(p: { amount: number; phone: string; network: string; country: string; name: string; email: string; idempotencyKey: string; description: string; reference: string }) {
+  const cfg = await saspayConfig();
+  if (!saspayKeyMatchesEnv(cfg)) throw new PayoutError('SaaSPay n’est pas configuré.', 'not_configured');
+  const phone = normalizePhone(p.phone);
+  const [first, ...rest] = p.name.trim().split(/\s+/);
+  const res = await fetch(`${cfg.baseUrl}/payouts/initialize/`, {
+    method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(25_000),
+    headers: { Authorization: `Bearer ${cfg.secretKey}`, 'Content-Type': 'application/json', Accept: 'application/json', 'Idempotency-Key': p.idempotencyKey },
+    body: JSON.stringify({
+      amount: toDecimalString(p.amount), currency: 'XOF', country: p.country || 'BJ', method: p.network,
+      customer: { email: p.email, first_name: first || 'Vendeur', last_name: rest.join(' ') || first || 'OPALIS', phone },
+      recipient: { msisdn: phone.replace(/^\+\d{3}/, '') }, description: p.description.slice(0, 140), metadata: { reference: p.reference },
+    }),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (json.data && typeof json.data === 'object' ? json.data : json) as Record<string, unknown>;
+  if (!res.ok) {
+    const err = (json.error && typeof json.error === 'object' ? json.error : json) as Record<string, unknown>;
+    const code = String(err.code ?? json.code ?? res.status);
+    const msg = code === 'ip_not_whitelisted' ? 'SaaSPay refuse l’envoi automatique : l’adresse IP du serveur n’est pas autorisée. Payez ce retrait depuis votre tableau de bord SaaSPay puis marquez-le comme payé.'
+      : code === 'payout_not_enabled' ? 'Les retraits ne sont pas activés sur votre compte SaaSPay (ou la clé n’a pas le droit PAYOUT).'
+      : `SaaSPay ${res.status} : ${typeof err.message === 'string' ? err.message : typeof err.detail === 'string' ? err.detail : code}`;
+    throw new PayoutError(msg, code);
+  }
+  const id = String(data.id ?? json.id ?? '');
+  if (!id) throw new PayoutError('Réponse SaaSPay inattendue (identifiant manquant).', 'bad_response');
+  return { id };
+}
+
+export async function saspayPayoutStatus(id: string): Promise<'paid' | 'failed' | 'pending'> {
+  const d = await saspayCall<Record<string, unknown>>('GET', `/payouts/${encodeURIComponent(id)}/verify/`);
+  const s = String(d.status ?? d.payment_status ?? '').toUpperCase();
+  return s === 'SUCCESS' || s === 'SUCCEEDED' || s === 'PAID' ? 'paid' : s === 'FAILED' || s === 'CANCELLED' ? 'failed' : 'pending';
 }

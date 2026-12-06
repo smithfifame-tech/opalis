@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type {
   AccessCode, Affiliate, Category, ContactMessage, Coupon, EmailLog, Entitlement, Faq, Notification, Order, OrderItem,
-  PaymentTransaction, Product, Promotion, Review, ServiceRequest, SettingsRow, StoreSettings, Testimonial, Ticket, TicketMessage, User,
+  PaymentTransaction, Product, Promotion, Review, Seller, SellerLedgerEntry, ServiceRequest, SettingsRow, StoreSettings, Testimonial, Ticket, TicketMessage, User, Withdrawal,
 } from './types';
 
 /* Données de démonstration — utilisées par le mode démo et par `npm run db:seed`. */
@@ -9,6 +9,7 @@ import type {
 export const DEMO_ACCOUNTS = {
   admin: { email: 'admin@opalis.demo', password: 'Admin2026!' },
   customer: { email: 'client@opalis.demo', password: 'Client2026!' },
+  seller: { email: 'vendeur@opalis.demo', password: 'Vendeur2026!' },
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   address: 'Cotonou, Bénin',
   currency: 'XOF',
   announcement: { enabled: true, text: 'Nouveau : la formation « Next.js pour entrepreneurs » est disponible.', link_label: 'Voir les offres', link_href: '/boutique?tri=nouveautes' },
+  marketplace: { enabled: true, commission_percent: 4, hold_days: 3, min_withdrawal: 2000 },
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com' },
     { label: 'Instagram', href: 'https://www.instagram.com' },
@@ -54,7 +56,7 @@ export function buildSeed() {
   const C = Object.fromEntries(categories.map((c) => [c.slug, c.id]));
 
   const base = {
-    currency: 'XOF', status: 'published' as const, language: 'Français', cover_image: null as string | null, preview_path: null as string | null, file_path: null, file_name: null, video_chapters: [],
+    currency: 'XOF', status: 'published' as const, language: 'Français', cover_image: null as string | null, preview_path: null as string | null, seller_id: null as string | null, file_path: null, file_name: null, video_chapters: [],
     compare_at_price: null, badge: null, featured: false, bestseller: false, format: null, pages: null, duration: null, level: null,
     curriculum: [], faq: [], delivery_days: null, created_at: now, updated_at: now,
   };
@@ -171,7 +173,16 @@ export function buildSeed() {
   const customer = { ...mkUser('Aïcha Dossou', DEMO_ACCOUNTS.customer.email, 'customer', DEMO_ACCOUNTS.customer.password, 40), phone: '+2290197000000' };
   const names = ['Koffi Mensah', 'Fatou Diallo', 'Jean Agossou', 'Mariam Traoré', 'Serge Hounkpè', 'Awa Ndiaye', 'Paul Zinsou', 'Nadia Kouassi', 'Ibrahim Sow', 'Clarisse Adjovi', 'Yannick Gbaguidi', 'Sophie Tchibozo'];
   const others = names.map((n, i) => mkUser(n, `${slugify(n).replace('-', '.')}@exemple.com`, 'customer', null, 3 + i * 2));
-  const users = [admin, customer, ...others];
+  const sellerUser = { ...mkUser('Rodrigue Akplogan', DEMO_ACCOUNTS.seller.email, 'customer', DEMO_ACCOUNTS.seller.password, 30), phone: '+2290196112233' };
+  const users = [admin, customer, sellerUser, ...others];
+  // Vendeur certifié de démonstration, propriétaire de deux produits
+  const demoSeller: Seller = {
+    id: uid(), user_id: sellerUser.id, shop_name: 'Studio Akplogan', slug: 'studio-akplogan', bio: 'Designer et formateur basé à Cotonou. Je partage mes méthodes pour créer des visuels professionnels et vendre ses services en ligne.',
+    specialty: 'Design & freelance', logo: null, legal_name: 'Rodrigue Akplogan', phone: '+2290196112233', network: 'mtn_bj', country: 'BJ', id_document: null,
+    status: 'approved', review_note: null, commission_percent: null, approved_at: daysAgo(28), created_at: daysAgo(30), updated_at: daysAgo(28),
+  };
+  for (const slug of ['le-systeme-freelance', 'pack-contrats-freelance']) if (P[slug]) P[slug].seller_id = demoSeller.id;
+  const ledger: SellerLedgerEntry[] = []; const withdrawals: Withdrawal[] = [];
 
   // Commandes payées réparties sur 30 jours (statistiques réalistes)
   const orders: Order[] = []; const items: OrderItem[] = []; const txs: PaymentTransaction[] = [];
@@ -188,7 +199,10 @@ export function buildSeed() {
     };
     orders.push(o);
     for (const pr of prods) {
-      items.push({ id: uid(), order_id: o.id, product_id: pr.id, title: pr.title, type: pr.type, unit_price: pr.price, quantity: 1 });
+      const commission = pr.seller_id ? Math.round(pr.price * 0.04) : 0;
+      const it: OrderItem = { id: uid(), order_id: o.id, product_id: pr.id, title: pr.title, type: pr.type, unit_price: pr.price, quantity: 1, seller_id: pr.seller_id, commission, seller_amount: pr.seller_id ? pr.price - commission : 0 };
+      items.push(it);
+      if (pr.seller_id && status === 'paid') ledger.push({ id: uid(), seller_id: pr.seller_id, kind: 'sale', amount: it.seller_amount, order_id: o.id, order_item_id: it.id, withdrawal_id: null, available_at: daysAgo(Math.max(0, d - 3)), note: `Vente ${o.number}`, created_at: daysAgo(d) });
       if (status === 'paid') {
         const code = `OPL-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
         codes.push({ id: uid(), code, order_id: o.id, product_id: pr.id, email: u.email, user_id: u.id, status: 'redeemed', redeemed_at: daysAgo(d), created_at: daysAgo(d), note: null });
@@ -300,7 +314,10 @@ export function buildSeed() {
     { id: uid(), user_id: customer.id, product_id: P['maitriser-figma-de-a-a-z'].id, position: 22, percent: 46, updated_at: daysAgo(1) },
   ];
 
+  const wd: Withdrawal = { id: uid(), seller_id: demoSeller.id, amount: 20000, phone: demoSeller.phone, network: 'mtn_bj', status: 'paid', provider_payout_id: null, idempotency_key: uid(), reference: 'Démo', note: null, processed_at: daysAgo(5), created_at: daysAgo(6), updated_at: daysAgo(5) };
+  if (ledger.reduce((t, l) => t + l.amount, 0) >= 20000) { withdrawals.push(wd); ledger.push({ id: uid(), seller_id: demoSeller.id, kind: 'withdrawal', amount: -20000, order_id: null, order_item_id: null, withdrawal_id: wd.id, available_at: daysAgo(6), note: 'Retrait Mobile Money', created_at: daysAgo(6) }); }
   return {
+    sellers: [demoSeller], seller_ledger: ledger, withdrawals,
     users, categories, products, reviews, orders, order_items: items, payment_transactions: txs, access_codes: codes, entitlements: ents,
     progress, coupons, promotions, affiliates, service_requests: serviceRequests, tickets, ticket_messages: ticketMessages, notifications,
     email_logs: emailLogs, newsletter: [], contact_messages: contactMessages, testimonials, faqs, settings, webhook_events: [],

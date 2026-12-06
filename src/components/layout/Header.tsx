@@ -89,6 +89,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
                 <div className="my-1 h-px bg-neutral-200" />
                 <Link href="/compte" className={dropdownItem}><LayoutDashboard size={15} /> Mon espace</Link>
                 <Link href="/compte/bibliotheque" className={dropdownItem}><BookOpen size={15} /> Bibliothèque</Link>
+                <Link href="/vendeur" className={dropdownItem}><Briefcase size={15} /> Espace vendeur</Link>
                 {(user.role === 'admin' || user.role === 'superadmin') && <Link href="/admin" className={dropdownItem}><Shield size={15} /> Administration</Link>}
                 <button onClick={logout} className={dropdownItem}><LogOut size={15} /> Déconnexion</button>
               </Dropdown>

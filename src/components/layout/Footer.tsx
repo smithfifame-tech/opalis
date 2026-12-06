@@ -6,7 +6,7 @@ import type { StoreSettings } from '@/lib/types';
 const COLS = [
   { title: 'Catalogue', links: [['Boutique', '/boutique'], ['Ebooks', '/boutique?type=ebook'], ['Formations', '/formations'], ['Documents', '/boutique?type=document']] },
   { title: 'Services', links: [['Nos prestations', '/services'], ['Demander un devis', '/services#demande'], ['Débloquer un produit', '/deblocage'], ['Espace client', '/compte']] },
-  { title: 'Entreprise', links: [['À propos', '/a-propos'], ['Contact', '/contact'], ['Support', '/contact#support'], ['Affiliation', '/contact?sujet=Affiliation']] },
+  { title: 'Entreprise', links: [['À propos', '/a-propos'], ['Contact', '/contact'], ['Support', '/contact#support'], ['Devenir vendeur', '/devenir-vendeur'], ['Affiliation', '/contact?sujet=Affiliation']] },
 ];
 
 export function Footer({ settings }: { settings: StoreSettings }) {

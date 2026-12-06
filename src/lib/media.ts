@@ -6,3 +6,7 @@ export function coverSrc(p: { id: string; cover_image?: string | null } | null |
   if (/^https?:\/\//.test(p.cover_image) && !p.cover_image.includes('.blob.vercel-storage.com')) return p.cover_image;
   return `/api/cover/${p.id}?v=${hash(p.cover_image)}`;
 }
+
+export function shopLogoSrc(s: { id: string; logo?: string | null } | null | undefined): string | null {
+  return s?.logo ? `/api/shop-logo/${s.id}?v=${hash(s.logo)}` : null;
+}

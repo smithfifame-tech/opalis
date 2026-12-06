@@ -17,6 +17,20 @@ export type AdminResult = { ok?: boolean; error?: string; message?: string; id?:
 const ok = (message: string, id?: string): AdminResult => ({ ok: true, message, id });
 const err = (error: string): AdminResult => ({ error });
 
+/** Administrateur, ou vendeur certifié propriétaire du produit. */
+async function requireProductEditor(productId: string) {
+  const { getCurrentUser } = await import('@/lib/auth');
+  const u = await getCurrentUser();
+  if (u && (u.role === 'admin' || u.role === 'superadmin')) return u;
+  if (u) {
+    const seller = await store().findOne('sellers', { user_id: u.id });
+    const p = await store().get('products', productId);
+    if (seller?.status === 'approved' && p?.seller_id === seller.id) return u;
+  }
+  throw new Error('Accès refusé.');
+}
+
+
 function parseField(f: FieldDef, fd: FormData): { value?: unknown; error?: string } {
   const raw = fd.get(f.name);
   const s = typeof raw === 'string' ? raw.trim() : '';
@@ -121,6 +135,7 @@ export async function orderAction(orderId: string, action: 'refund' | 'cancel' |
     const { rows: giftCodes } = await store().list('access_codes', { eq: { order_id: orderId, status: 'redeemed' } });
     for (const c of giftCodes) if (c.user_id && c.user_id !== order.user_id) await revokeEntitlement(c.user_id, c.product_id);
     await store().update('access_codes', { eq: { order_id: orderId } }, { status: 'revoked' });
+    await (await import('@/lib/marketplace')).debitSellerRefund(order);
     await sendSimpleEmail(order.email, `Remboursement — commande ${order.number}`, 'Remboursement enregistré', `Bonjour ${order.name},\n\nLe remboursement de la commande ${order.number} a été enregistré. Les accès associés ont été désactivés.`, 'refund');
     revalidatePath('/admin', 'layout'); return ok('Commande remboursée, accès révoqués. Effectuez le reversement depuis votre tableau de bord SaaSPay.');
   }
@@ -188,7 +203,7 @@ export async function setCodeStatus(id: string, status: 'active' | 'revoked'): P
 
 /* ── Fichiers (Storage privé) ── */
 export async function uploadFileAction(productId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const file = fd.get('file');
   if (!(file instanceof File) || !file.size) return err('Sélectionnez un fichier.');
   if (file.size > 4 * 1024 * 1024) return err('Fichier > 4 Mo : le stockage des gros fichiers n’est pas activé.');
@@ -200,7 +215,7 @@ export async function uploadFileAction(productId: string, _: AdminResult, fd: Fo
 }
 /** Rattache au produit un fichier envoyé directement par le navigateur dans le magasin privé. */
 export async function attachUploadedFile(productId: string, url: string, name: string): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const meta = await verifyBlob(url, `products/${productId}/`);
   if (!meta) return err('Fichier introuvable dans le stockage.');
   const p = await store().get('products', productId); if (!p) return err('Produit introuvable.');
@@ -219,13 +234,13 @@ async function setPreview(productId: string, ref: string | null, name?: string) 
   return ok(ref ? `Aperçu « ${name ?? 'fichier'} » publié sur la fiche produit.` : 'Aperçu retiré de la fiche produit.');
 }
 export async function attachPreviewAction(productId: string, url: string, name: string): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const meta = await verifyBlob(url, `previews/${productId}/`);
   if (!meta) return err('Fichier introuvable dans le stockage.');
   return setPreview(productId, `blob:${url}`, name);
 }
 export async function uploadPreviewAction(productId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const file = fd.get('file');
   if (!(file instanceof File) || !file.size) return err('Sélectionnez un fichier.');
   if (file.size > 4 * 1024 * 1024) return err('Fichier > 4 Mo : le stockage des gros fichiers n’est pas activé.');
@@ -233,7 +248,7 @@ export async function uploadPreviewAction(productId: string, _: AdminResult, fd:
   return setPreview(productId, up.path, up.name);
 }
 export async function removePreviewAction(productId: string): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   return setPreview(productId, null);
 }
 
@@ -246,13 +261,13 @@ async function setCover(productId: string, ref: string | null) {
   return ok(ref ? 'Photo de couverture enregistrée.' : 'Photo retirée : l’illustration par défaut est de nouveau affichée.');
 }
 export async function attachCoverAction(productId: string, url: string): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const meta = await verifyBlob(url, `covers/${productId}/`);
   if (!meta || !meta.contentType.startsWith('image/')) return err('Image introuvable dans le stockage.');
   return setCover(productId, `blob:${url}`);
 }
 export async function uploadCoverAction(productId: string, fd: FormData): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const file = fd.get('file');
   if (!(file instanceof File) || !file.size) return err('Sélectionnez une image.');
   if (!file.type.startsWith('image/')) return err('Le fichier doit être une image (JPG, PNG ou WebP).');
@@ -261,11 +276,11 @@ export async function uploadCoverAction(productId: string, fd: FormData): Promis
   return setCover(productId, up.path);
 }
 export async function removeCoverAction(productId: string): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   return setCover(productId, null);
 }
 export async function saveChapters(productId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireAdmin();
+  await requireProductEditor(productId);
   const titles = fd.getAll('title').map(String), starts = fd.getAll('start').map(String);
   const chapters = titles.map((t, i) => {
     const [m, s] = (starts[i] || '0:00').split(':').map(Number);
@@ -374,4 +389,94 @@ export async function clearSaspayAction(): Promise<AdminResult> {
   await saveStoredPayment({ environment: prev.environment, secretKey: null, webhookSecret: null });
   revalidatePath('/admin', 'layout'); revalidatePath('/checkout');
   return ok('Clés SaaSPay effacées.');
+}
+
+/* ── Place de marché : vendeurs ── */
+async function notifySellerDecision(sellerId: string, subject: string, message: string) {
+  const s = await store().get('sellers', sellerId); if (!s) return;
+  const u = await store().get('users', s.user_id); if (!u) return;
+  await store().insert('notifications', { user_id: u.id, title: subject, body: message.split('\n')[0], link: s.status === 'approved' ? '/vendeur' : '/devenir-vendeur', read: false });
+  const { siteUrl } = await import('@/lib/settings');
+  await sendSimpleEmail(u.email, subject, subject, `Bonjour ${u.name},\n\n${message}`, 'seller_decision', s.status === 'approved' ? { label: 'Ouvrir mon espace vendeur', href: `${siteUrl()}/vendeur` } : { label: 'Voir ma demande', href: `${siteUrl()}/devenir-vendeur` }).catch(() => {});
+}
+export async function approveSellerAction(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  const done = await store().update('sellers', { eq: { id }, in: { status: ['pending', 'rejected', 'suspended'] } }, { status: 'approved', review_note: null, approved_at: new Date().toISOString() });
+  if (!done.length) return err('Demande introuvable ou déjà traitée.');
+  await notifySellerDecision(id, 'Votre boutique est certifiée', `Bonne nouvelle : la boutique « ${done[0].shop_name} » est validée. Vous pouvez dès maintenant publier vos produits et recevoir vos premiers paiements.`);
+  revalidatePath('/admin', 'layout'); return ok(`« ${done[0].shop_name} » est certifiée.`);
+}
+export async function rejectSellerAction(id: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const note = String(fd.get('note') ?? '').trim().slice(0, 500);
+  if (note.length < 5) return err('Indiquez la raison du refus (elle sera envoyée au demandeur).');
+  const done = await store().update('sellers', { eq: { id, status: 'pending' } }, { status: 'rejected', review_note: note });
+  if (!done.length) return err('Seules les demandes en attente peuvent être refusées.');
+  await notifySellerDecision(id, 'Votre demande vendeur', `Votre demande pour « ${done[0].shop_name} » n’a pas été validée pour le moment.\nMotif : ${note}\n\nVous pouvez la corriger et l’envoyer à nouveau.`);
+  revalidatePath('/admin', 'layout'); return ok('Demande refusée, le demandeur est prévenu.');
+}
+export async function suspendSellerAction(id: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const note = String(fd.get('note') ?? '').trim().slice(0, 500);
+  if (note.length < 5) return err('Indiquez la raison de la suspension.');
+  const done = await store().update('sellers', { eq: { id, status: 'approved' } }, { status: 'suspended', review_note: note });
+  if (!done.length) return err('Seule une boutique active peut être suspendue.');
+  await store().update('products', { eq: { seller_id: id, status: 'published' } }, { status: 'draft' });
+  await notifySellerDecision(id, 'Boutique suspendue', `Votre boutique « ${done[0].shop_name} » est suspendue et ses produits sont masqués.\nMotif : ${note}`);
+  revalidatePath('/', 'layout'); return ok('Boutique suspendue et produits masqués.');
+}
+export async function setSellerCommissionAction(id: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const raw = String(fd.get('commission') ?? '').trim().replace(',', '.');
+  const v = raw === '' ? null : Number(raw);
+  if (v !== null && (!Number.isFinite(v) || v < 0 || v > 50)) return err('Commission entre 0 et 50 %, ou vide pour le taux par défaut.');
+  await store().update('sellers', { eq: { id } }, { commission_percent: v });
+  revalidatePath('/admin/vendeurs'); return ok(v === null ? 'Taux par défaut appliqué.' : `Commission personnalisée : ${v} %.`);
+}
+export async function saveMarketplaceAction(_: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const commission = Number(String(fd.get('commission_percent') ?? '').replace(',', '.'));
+  const hold = Math.round(Number(fd.get('hold_days')));
+  const min = Math.round(Number(fd.get('min_withdrawal')));
+  if (!Number.isFinite(commission) || commission < 0 || commission > 50) return err('Commission entre 0 et 50 %.');
+  if (!Number.isFinite(hold) || hold < 0 || hold > 60) return err('Délai de sécurité entre 0 et 60 jours.');
+  if (!Number.isFinite(min) || min < 500) return err('Retrait minimum : 500 FCFA au moins.');
+  await saveSettings({ marketplace: { enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min } });
+  revalidatePath('/', 'layout'); return ok('Réglages de la place de marché enregistrés.');
+}
+
+/* ── Place de marché : retraits ── */
+export async function payWithdrawalAction(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  try {
+    const { payWithdrawalViaSaspay } = await import('@/lib/marketplace');
+    const st = await payWithdrawalViaSaspay(id);
+    revalidatePath('/admin/retraits');
+    return ok(st === 'paid' ? 'Retrait envoyé sur le Mobile Money du vendeur.' : st === 'failed' ? 'L’opérateur a refusé l’envoi : le montant est revenu au vendeur.' : 'Envoi en cours chez l’opérateur. Cliquez sur « Vérifier » dans quelques minutes.');
+  } catch (e) { revalidatePath('/admin/retraits'); return err((e as Error).message); }
+}
+export async function markWithdrawalPaidAction(id: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const ref = String(fd.get('reference') ?? '').trim();
+  if (ref.length < 3) return err('Indiquez la référence du transfert (ex. identifiant de la transaction SaaSPay).');
+  const { markWithdrawalPaid } = await import('@/lib/marketplace');
+  await markWithdrawalPaid(id, ref);
+  revalidatePath('/admin/retraits'); return ok('Retrait marqué comme payé, le vendeur est prévenu.');
+}
+export async function rejectWithdrawalAction(id: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  try {
+    const { rejectWithdrawal } = await import('@/lib/marketplace');
+    await rejectWithdrawal(id, String(fd.get('note') ?? '').trim());
+    revalidatePath('/admin/retraits'); return ok('Retrait refusé, le montant est revenu dans le portefeuille du vendeur.');
+  } catch (e) { return err((e as Error).message); }
+}
+export async function refreshWithdrawalAction(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  try {
+    const { refreshWithdrawal } = await import('@/lib/marketplace');
+    const st = await refreshWithdrawal(id);
+    revalidatePath('/admin/retraits');
+    return ok(st === 'paid' ? 'Envoi confirmé.' : st === 'failed' ? 'Envoi refusé : montant rendu au vendeur.' : 'Toujours en cours chez l’opérateur.');
+  } catch (e) { return err((e as Error).message); }
 }

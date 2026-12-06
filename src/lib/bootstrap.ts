@@ -20,7 +20,7 @@ async function run() {
   const d = buildSeed();
   const safe = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { if ((e as { code?: string }).code !== '23505') throw e; } };
   for (const c of d.categories) await safe(() => s.insert('categories', c));
-  for (const p of d.products) await safe(() => s.insert('products', { ...p, rating: 5, reviews_count: 0, sales_count: 0 }));
+  for (const p of d.products) await safe(() => s.insert('products', { ...p, seller_id: null, rating: 5, reviews_count: 0, sales_count: 0 }));
   for (const f of d.faqs) await safe(() => s.insert('faqs', f));
   for (const c of d.coupons.filter((x) => x.code === 'BIENVENUE10')) await safe(() => s.insert('coupons', { ...c, uses: 0 }));
   for (const st of d.settings) await safe(() => s.insert('settings', st));
