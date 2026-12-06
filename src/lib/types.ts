@@ -25,6 +25,7 @@ export interface Product {
   features: string[]; includes: string[]; curriculum: CurriculumModule[]; faq: QA[];
   file_path: string | null; file_name: string | null; video_chapters: VideoChapter[];
   delivery_days: number | null; rating: number; reviews_count: number; sales_count: number;
+  views: number; boosted_until: string | null;
   created_at: string; updated_at: string;
 }
 
@@ -40,6 +41,8 @@ export interface Order {
   subtotal: number; discount: number; total: number; currency: string; coupon_code: string | null;
   affiliate_code: string | null; access_token: string; is_test: boolean;
   gift_name: string | null; gift_email: string | null; gift_message: string | null; paid_at: string | null; created_at: string; updated_at: string;
+  /** 'products' : achat classique · 'boost' : mise en avant payée par un vendeur */
+  kind: 'products' | 'boost'; boost_id: string | null;
 }
 export interface OrderItem {
   id: string; order_id: string; product_id: string; title: string; type: ProductType; unit_price: number; quantity: number;
@@ -55,6 +58,12 @@ export interface SellerLedgerEntry {
   id: string; seller_id: string; kind: 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'; amount: number;
   order_id: string | null; order_item_id: string | null; withdrawal_id: string | null; available_at: string; note: string | null; created_at: string;
 }
+export interface Boost {
+  id: string; product_id: string; seller_id: string | null; days: number; price: number;
+  status: 'pending' | 'active' | 'expired' | 'cancelled'; paid_with: 'wallet' | 'mobile_money' | 'admin' | null; order_id: string | null;
+  starts_at: string | null; ends_at: string | null; views_at_start: number; sales_at_start: number; created_at: string;
+}
+export interface BoostPackage { days: number; price: number }
 export interface Withdrawal {
   id: string; seller_id: string; amount: number; phone: string; network: string; status: 'requested' | 'processing' | 'paid' | 'rejected' | 'failed';
   provider_payout_id: string | null; idempotency_key: string; reference: string | null; note: string | null; processed_at: string | null; created_at: string; updated_at: string;
@@ -105,7 +114,7 @@ export interface StoreSettings {
   store_name: string; tagline: string; contact_email: string; contact_phone: string; address: string;
   currency: string; announcement: { enabled: boolean; text: string; link_label: string; link_href: string };
   socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
-  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number };
+  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; boost_enabled?: boolean; boost_packages?: BoostPackage[] };
 }
 export interface SettingsRow { id: string; data: StoreSettings; updated_at: string }
 
@@ -115,6 +124,6 @@ export interface Tables {
   coupons: Coupon; promotions: Promotion; affiliates: Affiliate; service_requests: ServiceRequest; tickets: Ticket;
   ticket_messages: TicketMessage; notifications: Notification; email_logs: EmailLog; newsletter: NewsletterSub;
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
-  sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal;
+  sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
 }
 export type TableName = keyof Tables;

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3, BookText, Boxes, CreditCard, ExternalLink, FolderTree, Gift, HandCoins, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu,
-  Megaphone, Package, PlusSquare, Settings, ShieldCheck, ShoppingCart, Users, Video, Briefcase, X, Store, Banknote,
+  Megaphone, Package, PlusSquare, Settings, ShieldCheck, ShoppingCart, Users, Video, Briefcase, X, Store, Banknote, Rocket,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
@@ -14,7 +14,7 @@ const GROUPS = [
   { title: 'Pilotage', items: [['/admin', 'Tableau de bord', LayoutDashboard], ['/admin/statistiques', 'Statistiques', BarChart3]] },
   { title: 'Catalogue', items: [['/admin/produits', 'Produits', Boxes], ['/admin/produits/nouveau', 'Ajouter un produit', PlusSquare], ['/admin/categories', 'Catégories', FolderTree], ['/admin/ebooks', 'Ebooks', BookText], ['/admin/videos', 'Vidéos', Video], ['/admin/services', 'Services', Briefcase]] },
   { title: 'Ventes', items: [['/admin/commandes', 'Commandes', ShoppingCart], ['/admin/paiements', 'Paiements', CreditCard], ['/admin/clients', 'Clients', Users], ['/admin/codes', 'Codes d’accès', KeyRound]] },
-  { title: 'Place de marché', items: [['/admin/vendeurs', 'Vendeurs', Store], ['/admin/retraits', 'Retraits vendeurs', Banknote]] },
+  { title: 'Place de marché', items: [['/admin/vendeurs', 'Vendeurs', Store], ['/admin/retraits', 'Retraits vendeurs', Banknote], ['/admin/boosts', 'Boosts', Rocket]] },
   { title: 'Marketing', items: [['/admin/promotions', 'Promotions', Megaphone], ['/admin/coupons', 'Coupons', Gift], ['/admin/affiliations', 'Affiliations', HandCoins]] },
   { title: 'Relation client', items: [['/admin/support', 'Support', LifeBuoy], ['/admin/emails', 'E-mails', Mail]] },
   { title: 'Système', items: [['/admin/parametres', 'Paramètres', Settings], ['/admin/administrateurs', 'Administrateurs', ShieldCheck]] },

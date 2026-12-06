@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { store } from '@/lib/store';
 import { getPaymentMode, settleTransaction, signTestEvent, testWebhookSecret, verifySignature } from '@/lib/payments';
 import { safeEqual } from '@/lib/security';
+import { orderReturnPath } from '@/lib/boosts';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,5 +26,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     status: ev.event === 'transaction.success' ? 'succeeded' : 'failed', amount: Number(ev.data.amount), currency: ev.data.currency, raw: ev,
     reason: 'Paiement refusé (simulation)',
   });
-  return NextResponse.json({ outcome: r.outcome, redirect: `/confirmation?commande=${order.number}&t=${order.access_token}` });
+  return NextResponse.json({ outcome: r.outcome, redirect: orderReturnPath(order) });
 }

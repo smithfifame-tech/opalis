@@ -10,7 +10,16 @@ import { useSavedList, type SavedProduct } from './store';
 export function TrackView({ product }: { product: SavedProduct }) {
   const { push } = useSavedList('opl_recent');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { push(product); }, [product.id]);
+  useEffect(() => {
+    push(product);
+    // Une vue comptée par produit et par jour sur ce navigateur
+    try {
+      const key = `opl_v_${product.id}`, today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(key) === today) return;
+      localStorage.setItem(key, today);
+    } catch { /* stockage indisponible : on compte quand même */ }
+    fetch('/api/views', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: product.id }), keepalive: true }).catch(() => {});
+  }, [product.id]);
   return null;
 }
 

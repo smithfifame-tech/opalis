@@ -26,11 +26,16 @@ export async function sendEmail(to: string, subject: string, html: string, templ
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export async function layout(title: string, body: string, cta?: { label: string; href: string }) {
+export type Banner = 'default' | 'order' | 'gift' | 'seller';
+const BANNER_FOR: Record<string, Banner> = { order_paid: 'order', gift: 'gift', seller_sale: 'seller', seller_withdrawal: 'seller', seller_decision: 'seller', admin_seller: 'seller', admin_withdrawal: 'seller' };
+
+export async function layout(title: string, body: string, cta?: { label: string; href: string }, banner: Banner = 'default') {
   const s = await getSettings();
+  const img = `${siteUrl()}/brand/${banner === 'default' ? 'email-banner' : `email-${banner}`}.jpg`;
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#F4F0FC;font-family:Helvetica,Arial,sans-serif;color:#111111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E6E6E8;border-radius:12px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E6E6E8;border-radius:12px;overflow:hidden">
+<tr><td style="padding:0;line-height:0"><img src="${img}" width="560" alt="${esc(s.store_name)}" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px 12px 0 0"></td></tr>
 <tr><td style="padding:24px 36px;border-bottom:1px solid #E6E6E8"><img src="${siteUrl()}/brand/opalis-symbole-color.png" width="30" height="30" alt="" style="vertical-align:middle;border:0;margin-right:10px"><span style="font-size:18px;font-weight:700;letter-spacing:.12em;color:#111111;vertical-align:middle">${esc(s.store_name)}</span></td></tr>
 <tr><td style="padding:36px">
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.2;color:#351269">${esc(title)}</h1>
@@ -44,7 +49,10 @@ ${cta ? `<p style="margin:28px 0 0"><a href="${cta.href}" style="display:inline-
 export async function sendOrderPaidEmail(order: Order, codes: { code: string; title: string }[]) {
   const base = siteUrl();
   const { rows: items } = await store().list('order_items', { eq: { order_id: order.id } });
-  const list = items.map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #E6E6E8">${esc(i.title)}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #E6E6E8">${formatPrice(i.unit_price * i.quantity)}</td></tr>`).join('');
+  const { rows: prods } = items.length ? await store().list('products', { in: { id: items.map((i) => i.product_id) } }) : { rows: [] };
+  const { coverSrc } = await import('./media');
+  const thumb = (pid: string) => { const p = prods.find((x) => x.id === pid); const c = coverSrc(p); return c ? `<img src="${c.startsWith('http') ? c : base + c}" width="44" height="58" alt="" style="display:block;width:44px;height:58px;object-fit:cover;border-radius:4px;border:0">` : `<div style="width:44px;height:58px;border-radius:4px;background:#6428C8"></div>`; };
+  const list = items.map((i) => `<tr><td width="56" style="padding:10px 12px 10px 0;border-bottom:1px solid #E6E6E8">${thumb(i.product_id)}</td><td style="padding:10px 0;border-bottom:1px solid #E6E6E8">${esc(i.title)}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #E6E6E8;white-space:nowrap">${formatPrice(i.unit_price * i.quantity)}</td></tr>`).join('');
   const codeBlock = codes.length ? `<p style="margin:24px 0 8px"><strong>Vos codes d’accès uniques</strong></p>
   ${codes.map((c) => `<div style="margin:0 0 8px;padding:14px 16px;background:#F4F0FC;border-radius:8px"><div style="font-size:13px;color:#351269">${esc(c.title)}</div><div style="font-family:monospace;font-size:20px;letter-spacing:.12em;color:#111111;margin-top:4px">${c.code}</div></div>`).join('')}
   <p style="font-size:14px;color:#52525B">Saisissez ce code sur <a href="${base}/deblocage" style="color:#6428C8">${base.replace(/^https?:\/\//, '')}/deblocage</a> après connexion. Chaque code est utilisable une seule fois.</p>` : '';
@@ -52,8 +60,8 @@ export async function sendOrderPaidEmail(order: Order, codes: { code: string; ti
   const html = await layout(`Commande ${order.number} confirmée`, `
     <p>Bonjour ${esc(order.name)},</p><p>Votre paiement a été vérifié auprès de la passerelle. Merci pour votre confiance.</p>${giftNote}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;font-size:14px">${list}
-    <tr><td style="padding:12px 0;font-weight:700">Total payé</td><td align="right" style="padding:12px 0;font-weight:700">${formatPrice(order.total)}</td></tr></table>
-    ${codeBlock}`, { label: 'Accéder à ma bibliothèque', href: `${base}/compte/bibliotheque` });
+    <tr><td></td><td style="padding:12px 0;font-weight:700">Total payé</td><td align="right" style="padding:12px 0;font-weight:700">${formatPrice(order.total)}</td></tr></table>
+    ${codeBlock}`, { label: 'Accéder à ma bibliothèque', href: `${base}/compte/bibliotheque` }, 'order');
   return sendEmail(order.email, `Votre commande ${order.number} est confirmée`, html, 'order_paid');
 }
 
@@ -67,13 +75,13 @@ export async function sendGiftEmail(order: Order, codes: { code: string; title: 
     <p><strong>${esc(order.name)}</strong> vous a offert ${codes.length > 1 ? 'des contenus' : 'un contenu'} sur OPALIS.</p>${msg}
     ${codes.map((c) => `<div style="margin:0 0 8px;padding:14px 16px;background:#F4F0FC;border-radius:8px"><div style="font-size:13px;color:#351269">${esc(c.title)}</div><div style="font-family:monospace;font-size:20px;letter-spacing:.12em;color:#111111;margin-top:4px">${c.code}</div></div>`).join('')}
     <p style="font-size:14px;color:#52525B">Pour en profiter : créez votre compte gratuit avec cette adresse e-mail (${esc(order.gift_email)}) — votre cadeau s’ajoutera tout seul à votre bibliothèque. Vous pouvez aussi saisir le code sur ${base.replace(/^https?:\/\//, '')}/deblocage.</p>`,
-    { label: 'Ouvrir mon cadeau', href: `${base}/connexion?mode=inscription&email=${encodeURIComponent(order.gift_email)}&next=/compte/bibliotheque` });
+    { label: 'Ouvrir mon cadeau', href: `${base}/connexion?mode=inscription&email=${encodeURIComponent(order.gift_email)}&next=/compte/bibliotheque` }, 'gift');
   return sendEmail(order.gift_email, `🎁 ${order.name} vous offre un cadeau sur OPALIS`, html, 'gift');
 }
 
 export async function sendPaymentFailedEmail(order: Order) {
   const html = await layout('Paiement non abouti', `<p>Bonjour ${esc(order.name)},</p><p>Le paiement de la commande <strong>${order.number}</strong> n’a pas pu être confirmé. Aucun montant n’a été prélevé par notre plateforme. Vous pouvez réessayer à tout moment.</p>`,
-    { label: 'Réessayer le paiement', href: `${siteUrl()}/confirmation?commande=${order.number}&t=${order.access_token}` });
+    { label: 'Réessayer le paiement', href: order.kind === 'boost' ? `${siteUrl()}/vendeur/boosts` : `${siteUrl()}/confirmation?commande=${order.number}&t=${order.access_token}` });
   return sendEmail(order.email, `Paiement non abouti — commande ${order.number}`, html, 'payment_failed');
 }
 
@@ -87,14 +95,14 @@ export async function sendAdminOrderNotification(order: Order) {
 export async function sendAdminWithdrawalNotification(seller: { shop_name: string; phone: string }, amount: number) {
   const to = process.env.ADMIN_NOTIFICATION_EMAIL || (await getSettings()).contact_email;
   const html = await layout('Demande de retrait vendeur', `<p><strong>${esc(seller.shop_name)}</strong> demande un retrait de <strong>${formatPrice(amount)}</strong> vers ${esc(seller.phone)}.</p>`,
-    { label: 'Traiter le retrait', href: `${siteUrl()}/admin/retraits` });
+    { label: 'Traiter le retrait', href: `${siteUrl()}/admin/retraits` }, 'seller');
   return sendEmail(to, `Retrait demandé — ${seller.shop_name}`, html, 'admin_withdrawal');
 }
 
 export async function sendAdminSellerApplication(shopName: string, email: string) {
   const to = process.env.ADMIN_NOTIFICATION_EMAIL || (await getSettings()).contact_email;
   const html = await layout('Nouvelle demande vendeur', `<p><strong>${esc(shopName)}</strong> (${esc(email)}) demande à vendre sur la plateforme.</p>`,
-    { label: 'Examiner la demande', href: `${siteUrl()}/admin/vendeurs` });
+    { label: 'Examiner la demande', href: `${siteUrl()}/admin/vendeurs` }, 'seller');
   return sendEmail(to, `Demande vendeur — ${shopName}`, html, 'admin_seller');
 }
 
@@ -105,6 +113,6 @@ export async function sendWelcomeEmail(name: string, email: string) {
 }
 
 export async function sendSimpleEmail(to: string, subject: string, title: string, message: string, template: string, cta?: { label: string; href: string }) {
-  const html = await layout(title, `<p>${esc(message).replace(/\n/g, '<br>')}</p>`, cta);
+  const html = await layout(title, `<p>${esc(message).replace(/\n/g, '<br>')}</p>`, cta, BANNER_FOR[template] ?? 'default');
   return sendEmail(to, subject, html, template);
 }

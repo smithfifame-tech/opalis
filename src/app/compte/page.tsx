@@ -17,7 +17,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const [user, sp] = await Promise.all([requireUser(), searchParams]);
   const [lib, { rows: orders }, { rows: notifs }] = await Promise.all([
     getLibrary(user.id),
-    store().list('orders', { eq: { user_id: user.id }, order: { column: 'created_at', ascending: false } }),
+    store().list('orders', { eq: { user_id: user.id }, neq: { kind: 'boost' }, order: { column: 'created_at', ascending: false } }),
     store().list('notifications', { eq: { user_id: user.id }, order: { column: 'created_at', ascending: false }, limit: 4 }),
   ]);
   const paid = orders.filter((o) => o.status === 'paid');

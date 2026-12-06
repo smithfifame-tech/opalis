@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Plus, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Plus, Rocket, Wallet } from 'lucide-react';
 import { AdminTitle } from '@/components/admin/AdminShell';
 import { AreaChart, BarList, StatCard } from '@/components/admin/Charts';
 import { requireSeller, sellerWallet, marketplaceConfig } from '@/lib/marketplace';
@@ -19,6 +19,8 @@ export default async function SellerHome() {
   const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 29 + i); return d; });
   const series = days.map((d) => ({ label: d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }), value: sales.filter((e) => { const t = new Date(e.created_at); return t >= d && t < new Date(d.getTime() + 86_400_000); }).reduce((t, e) => t + e.amount, 0) }));
   const month = series.reduce((t, x) => t + x.value, 0);
+  const views = products.reduce((t, p) => t + (p.views ?? 0), 0);
+  const soldUnits = products.reduce((t, p) => t + p.sales_count, 0);
   const top = products.map((p) => ({ label: p.title, value: items.filter((i) => i.product_id === p.id).reduce((t, i) => t + i.seller_amount, 0), sub: `${p.sales_count} vente(s)` })).sort((a, b) => b.value - a.value).slice(0, 5);
   return (
     <div className="p-4 md:p-8">
@@ -31,13 +33,18 @@ export default async function SellerHome() {
             <p className="mt-2 text-4xl font-semibold tabular md:text-5xl">{formatPrice(wallet.available)}</p>
             <p className="mt-2 text-sm text-white/60">{wallet.pending > 0 ? `${formatPrice(wallet.pending)} en cours de libération${wallet.nextRelease ? ` (prochaine le ${formatDateTime(wallet.nextRelease)})` : ''}` : 'Aucun montant en attente.'}</p>
           </div>
-          <Link href="/vendeur/portefeuille" className="btn-white">Retirer sur mon Mobile Money <ArrowRight size={16} /></Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/vendeur/portefeuille" className="btn-white">Retirer sur mon Mobile Money <ArrowRight size={16} /></Link>
+            <Link href="/vendeur/boosts" className="btn border border-white/30 text-white hover:bg-white/10"><Rocket size={16} />Booster mes ventes</Link>
+          </div>
         </div>
       </div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Gains sur 30 jours" value={formatPrice(month)} />
         <StatCard label="Gains totaux" value={formatPrice(wallet.earned)} />
         <StatCard label="Ventes" value={String(items.length)} />
+        <StatCard label="Vues des fiches" value={views.toLocaleString('fr-FR')} />
+        <StatCard label="Taux de conversion" value={views ? `${((soldUnits / views) * 100).toFixed(1)} %` : '—'} />
         <StatCard label="Produits publiés" value={`${products.filter((p) => p.status === 'published').length} / ${products.length}`} />
       </div>
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">

@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type {
   AccessCode, Affiliate, Category, ContactMessage, Coupon, EmailLog, Entitlement, Faq, Notification, Order, OrderItem,
-  PaymentTransaction, Product, Promotion, Review, Seller, SellerLedgerEntry, ServiceRequest, SettingsRow, StoreSettings, Testimonial, Ticket, TicketMessage, User, Withdrawal,
+  PaymentTransaction, Product, Promotion, Review, Seller, SellerLedgerEntry, ServiceRequest, SettingsRow, StoreSettings, Testimonial, Ticket, TicketMessage, User, Withdrawal, Boost,
 } from './types';
 
 /* Données de démonstration — utilisées par le mode démo et par `npm run db:seed`. */
@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   address: 'Cotonou, Bénin',
   currency: 'XOF',
   announcement: { enabled: true, text: 'Nouveau : la formation « Next.js pour entrepreneurs » est disponible.', link_label: 'Voir les offres', link_href: '/boutique?tri=nouveautes' },
-  marketplace: { enabled: true, commission_percent: 4, hold_days: 3, min_withdrawal: 2000 },
+  marketplace: { enabled: true, commission_percent: 4, hold_days: 3, min_withdrawal: 2000, boost_enabled: true, boost_packages: [{ days: 3, price: 1500 }, { days: 7, price: 3000 }, { days: 30, price: 10000 }] },
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com' },
     { label: 'Instagram', href: 'https://www.instagram.com' },
@@ -64,7 +64,7 @@ export function buildSeed() {
     const sales = Math.round(40 + r() * 900);
     return {
       ...base, id: uid(), slug: slugify(o.title), subtitle: '', description: '', category_id: null, cover_variant: 0,
-      features: [], includes: [], rating: Math.round((4.4 + r() * 0.6) * 10) / 10, reviews_count: Math.round(8 + r() * 140), sales_count: sales,
+      features: [], includes: [], rating: Math.round((4.4 + r() * 0.6) * 10) / 10, reviews_count: Math.round(8 + r() * 140), sales_count: sales, views: Math.round(sales * (14 + r() * 30)), boosted_until: null,
       ...o,
     };
   };
@@ -183,6 +183,15 @@ export function buildSeed() {
   };
   for (const slug of ['le-systeme-freelance', 'pack-contrats-freelance']) if (P[slug]) P[slug].seller_id = demoSeller.id;
   const ledger: SellerLedgerEntry[] = []; const withdrawals: Withdrawal[] = [];
+  // Démo : un produit du vendeur est boosté (visible dans « À la une »)
+  const boosts: Boost[] = [];
+  const boosted = P['le-systeme-freelance'];
+  if (boosted) {
+    const ends = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    boosted.boosted_until = ends;
+    boosts.push({ id: uid(), product_id: boosted.id, seller_id: demoSeller.id, days: 7, price: 3000, status: 'active', paid_with: 'wallet', order_id: null, starts_at: daysAgo(2), ends_at: ends, views_at_start: Math.max(0, boosted.views - 180), sales_at_start: Math.max(0, boosted.sales_count - 6), created_at: daysAgo(2) });
+    ledger.push({ id: uid(), seller_id: demoSeller.id, kind: 'adjustment', amount: -3000, order_id: null, order_item_id: null, withdrawal_id: null, available_at: daysAgo(2), note: `Boost 7 jours — ${boosted.title}`, created_at: daysAgo(2) });
+  }
 
   // Commandes payées réparties sur 30 jours (statistiques réalistes)
   const orders: Order[] = []; const items: OrderItem[] = []; const txs: PaymentTransaction[] = [];
@@ -195,7 +204,7 @@ export function buildSeed() {
       id: uid(), number: `OPL-${++n}`, user_id: u.id, email: u.email, name: u.name, phone: u.phone ?? '+2290196000000',
       status, payment_status: status === 'paid' ? 'paid' : status === 'failed' ? 'failed' : 'pending',
       subtotal, discount: 0, total: subtotal, currency: 'XOF', coupon_code: null, affiliate_code: r() > 0.8 ? 'AMINA10' : null,
-      access_token: uid().replace(/-/g, ''), is_test: true, gift_name: null, gift_email: null, gift_message: null, paid_at: status === 'paid' ? daysAgo(d) : null, created_at: daysAgo(d), updated_at: daysAgo(d),
+      access_token: uid().replace(/-/g, ''), is_test: true, kind: 'products', boost_id: null, gift_name: null, gift_email: null, gift_message: null, paid_at: status === 'paid' ? daysAgo(d) : null, created_at: daysAgo(d), updated_at: daysAgo(d),
     };
     orders.push(o);
     for (const pr of prods) {
@@ -317,7 +326,7 @@ export function buildSeed() {
   const wd: Withdrawal = { id: uid(), seller_id: demoSeller.id, amount: 20000, phone: demoSeller.phone, network: 'mtn_bj', status: 'paid', provider_payout_id: null, idempotency_key: uid(), reference: 'Démo', note: null, processed_at: daysAgo(5), created_at: daysAgo(6), updated_at: daysAgo(5) };
   if (ledger.reduce((t, l) => t + l.amount, 0) >= 20000) { withdrawals.push(wd); ledger.push({ id: uid(), seller_id: demoSeller.id, kind: 'withdrawal', amount: -20000, order_id: null, order_item_id: null, withdrawal_id: wd.id, available_at: daysAgo(6), note: 'Retrait Mobile Money', created_at: daysAgo(6) }); }
   return {
-    sellers: [demoSeller], seller_ledger: ledger, withdrawals,
+    sellers: [demoSeller], seller_ledger: ledger, withdrawals, boosts,
     users, categories, products, reviews, orders, order_items: items, payment_transactions: txs, access_codes: codes, entitlements: ents,
     progress, coupons, promotions, affiliates, service_requests: serviceRequests, tickets, ticket_messages: ticketMessages, notifications,
     email_logs: emailLogs, newsletter: [], contact_messages: contactMessages, testimonials, faqs, settings, webhook_events: [],

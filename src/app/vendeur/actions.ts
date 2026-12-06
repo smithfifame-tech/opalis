@@ -6,7 +6,9 @@ import { slugify } from '@/lib/format';
 import { getSellerByUser, marketplaceConfig, requestWithdrawal, requireSeller, uniqueShopSlug } from '@/lib/marketplace';
 import { normalizePhone, saspayNetworks } from '@/lib/payments';
 import { deleteStoredFile, uploadProductFile } from '@/lib/storage';
-import type { ProductType } from '@/lib/types';
+import type { Product, ProductType } from '@/lib/types';
+import { boostWithWallet, createBoostOrder } from '@/lib/boosts';
+import { initPayment } from '@/lib/payments';
 
 export type SellerResult = { ok?: boolean; error?: string; message?: string; id?: string } | null;
 const ok = (message: string, id?: string): SellerResult => ({ ok: true, message, id });
@@ -74,7 +76,8 @@ export async function saveSellerProductAction(productId: string | null, _: Selle
   if (productId) {
     const p = await store().get('products', productId);
     if (!p || p.seller_id !== seller.id) return err('Produit introuvable.');
-    if (status === 'published' && type !== 'service' && !p.file_path) return err('Ajoutez d’abord le fichier du produit (PDF ou vidéo) avant de le publier.');
+    const missing = status === 'published' ? publishBlockers({ ...p, type }) : [];
+    if (missing.length) return err(`Avant de publier : ${missing.join(', ')}.`);
     await store().update('products', { eq: { id: productId } }, patch);
     revalidatePath('/vendeur', 'layout'); revalidatePath(`/produit/${p.slug}`);
     return ok(status === 'published' ? 'Produit enregistré et publié.' : 'Brouillon enregistré.', productId);
@@ -82,12 +85,48 @@ export async function saveSellerProductAction(productId: string | null, _: Selle
   let slug = slugify(title).slice(0, 70) || 'produit';
   for (let i = 2; await store().findOne('products', { slug }); i++) slug = `${slugify(title).slice(0, 64)}-${i}`;
   const created = await store().insert('products', {
-    ...patch, status: type === 'service' ? patch.status : 'draft', slug, seller_id: seller.id, currency: 'XOF', language: 'Français', cover_variant: Math.floor(Math.random() * 16),
+    ...patch, status: 'draft', slug, views: 0, boosted_until: null, seller_id: seller.id, currency: 'XOF', language: 'Français', cover_variant: Math.floor(Math.random() * 16),
     cover_image: null, preview_path: null, badge: null, featured: false, bestseller: false, curriculum: [], faq: [], file_path: null, file_name: null,
     video_chapters: [], rating: 5, reviews_count: 0, sales_count: 0,
   });
   revalidatePath('/vendeur', 'layout');
-  return ok(type === 'service' || status === 'draft' ? 'Produit créé.' : 'Produit créé en brouillon : ajoutez son fichier puis publiez-le.', created.id);
+  return ok('Étape 1 terminée : ajoutez maintenant votre photo de couverture.', created.id);
+}
+
+/** Ce qu'il manque pour qu'un produit vendeur puisse être mis en ligne. */
+function publishBlockers(p: Pick<Product, 'type' | 'cover_image' | 'file_path'>) {
+  const out: string[] = [];
+  if (!p.cover_image) out.push('ajoutez la photo de couverture');
+  if (p.type !== 'service' && !p.file_path) out.push(p.type === 'course' ? 'ajoutez la vidéo de la formation' : 'ajoutez le fichier du produit');
+  return out;
+}
+
+/** Dernière étape de l'assistant : mise en ligne (le choix « booster » se fait juste après). */
+export async function publishSellerProductAction(productId: string): Promise<SellerResult> {
+  const { seller } = await requireSeller();
+  const p = await store().get('products', productId);
+  if (!p || p.seller_id !== seller.id) return err('Produit introuvable.');
+  const missing = publishBlockers(p);
+  if (missing.length) return err(`Avant de publier : ${missing.join(', ')}.`);
+  if (p.status !== 'published') await store().update('products', { eq: { id: p.id } }, { status: 'published' });
+  revalidatePath('/vendeur', 'layout'); revalidatePath('/boutique'); revalidatePath('/'); revalidatePath(`/produit/${p.slug}`); revalidatePath(`/vendeurs/${seller.slug}`);
+  return ok('Votre produit est en ligne.', p.id);
+}
+
+/* ── Boost ── */
+export type BoostResult = { ok?: boolean; error?: string; message?: string; redirectUrl?: string } | null;
+export async function boostProductAction(productId: string, days: number, method: 'wallet' | 'mobile_money'): Promise<BoostResult> {
+  const { user, seller } = await requireSeller();
+  try {
+    if (method === 'wallet') {
+      const b = await boostWithWallet(seller, productId, Math.round(Number(days)));
+      revalidatePath('/vendeur', 'layout'); revalidatePath('/'); revalidatePath('/boutique');
+      return { ok: true, message: `Boost activé jusqu’au ${new Date(b!.ends_at!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` };
+    }
+    const order = await createBoostOrder(seller, user, productId, Math.round(Number(days)));
+    const { redirectUrl } = await initPayment(order);
+    return { ok: true, redirectUrl };
+  } catch (e) { return { error: (e as Error).message || 'Boost impossible pour le moment.' }; }
 }
 
 export async function toggleSellerProductAction(productId: string): Promise<SellerResult> {
@@ -95,7 +134,8 @@ export async function toggleSellerProductAction(productId: string): Promise<Sell
   const p = await store().get('products', productId);
   if (!p || p.seller_id !== seller.id) return err('Produit introuvable.');
   const next = p.status === 'published' ? 'draft' : 'published';
-  if (next === 'published' && p.type !== 'service' && !p.file_path) return err('Ajoutez d’abord le fichier du produit.');
+  const missing = next === 'published' ? publishBlockers(p) : [];
+  if (missing.length) return err(`Avant de publier : ${missing.join(', ')}.`);
   await store().update('products', { eq: { id: productId } }, { status: next });
   revalidatePath('/vendeur', 'layout'); revalidatePath('/boutique');
   return ok(next === 'published' ? 'Produit publié.' : 'Produit masqué de la boutique.');

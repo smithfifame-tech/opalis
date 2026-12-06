@@ -6,7 +6,7 @@ import { RESOURCES, type FieldDef } from '@/lib/admin/resources';
 import { slugify } from '@/lib/format';
 import { createManualCode, grantEntitlement, issueCodesForOrder, revokeEntitlement } from '@/lib/access';
 import { sendGiftEmail, sendOrderPaidEmail, sendSimpleEmail } from '@/lib/emails';
-import { saveSettings } from '@/lib/settings';
+import { getSettings, saveSettings } from '@/lib/settings';
 import { deleteStoredFile, uploadProductFile, verifyBlob } from '@/lib/storage';
 import { checkSaspaySetup, saspayConfig, saspayConfigured, saspaySessionStatus, settleTransaction, type SaspayConfig } from '@/lib/payments';
 import { getStoredPayment, saveStoredPayment } from '@/lib/secrets';
@@ -441,8 +441,41 @@ export async function saveMarketplaceAction(_: AdminResult, fd: FormData): Promi
   if (!Number.isFinite(commission) || commission < 0 || commission > 50) return err('Commission entre 0 et 50 %.');
   if (!Number.isFinite(hold) || hold < 0 || hold > 60) return err('Délai de sécurité entre 0 et 60 jours.');
   if (!Number.isFinite(min) || min < 500) return err('Retrait minimum : 500 FCFA au moins.');
-  await saveSettings({ marketplace: { enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min } });
+  const current = (await getSettings()).marketplace;
+  await saveSettings({ marketplace: { ...current, enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min } });
   revalidatePath('/', 'layout'); return ok('Réglages de la place de marché enregistrés.');
+}
+
+/* ── Boost ── */
+export async function saveBoostSettingsAction(_: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const { parseBoostPackages } = await import('@/lib/boosts');
+  const packages = parseBoostPackages(String(fd.get('packages') ?? ''));
+  if (!packages.length) return err('Indiquez au moins un forfait, par exemple « 3:1500, 7:3000, 30:10000 ».');
+  if (new Set(packages.map((p) => p.days)).size !== packages.length) return err('Deux forfaits ont la même durée.');
+  const current = (await getSettings()).marketplace;
+  await saveSettings({ marketplace: { ...current!, boost_enabled: fd.get('boost_enabled') === 'on', boost_packages: packages } });
+  revalidatePath('/', 'layout'); return ok('Forfaits de boost enregistrés.');
+}
+export async function grantBoostAction(_: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const productId = String(fd.get('product_id') ?? '');
+  const days = Math.round(Number(fd.get('days')));
+  if (!Number.isFinite(days) || days < 1 || days > 90) return err('Durée entre 1 et 90 jours.');
+  const p = await store().get('products', productId);
+  if (!p || p.status !== 'published') return err('Choisissez un produit publié.');
+  const { activateBoost } = await import('@/lib/boosts');
+  const b = await store().insert('boosts', { product_id: p.id, seller_id: p.seller_id, days, price: 0, status: 'pending', paid_with: null, order_id: null, starts_at: null, ends_at: null, views_at_start: 0, sales_at_start: 0 });
+  await activateBoost(b.id, 'admin');
+  revalidatePath('/', 'layout'); return ok(`« ${p.title} » est à la une pour ${days} jours.`);
+}
+export async function stopBoostAction(productId: string): Promise<AdminResult> {
+  await requireAdmin();
+  const p = await store().get('products', productId);
+  if (!p) return err('Produit introuvable.');
+  await store().update('products', { eq: { id: p.id } }, { boosted_until: null });
+  await store().update('boosts', { eq: { product_id: p.id, status: 'active' } }, { status: 'cancelled' });
+  revalidatePath('/', 'layout'); return ok('Mise en avant arrêtée.');
 }
 
 /* ── Place de marché : retraits ── */

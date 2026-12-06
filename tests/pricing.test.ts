@@ -5,7 +5,7 @@ import type { Coupon, Product, Promotion } from '@/lib/types';
 const product = (o: Partial<Product>): Product => ({
   id: 'p1', slug: 'p', type: 'ebook', title: 'P', subtitle: '', description: '', category_id: null, price: 10000, compare_at_price: null, currency: 'XOF',
   cover_variant: 0, cover_image: null, preview_path: null, seller_id: null, badge: null, featured: false, bestseller: false, status: 'published', format: null, pages: null, duration: null, level: null, language: 'fr',
-  features: [], includes: [], curriculum: [], faq: [], file_path: null, file_name: null, video_chapters: [], delivery_days: null, rating: 5, reviews_count: 0, sales_count: 0,
+  features: [], includes: [], curriculum: [], faq: [], file_path: null, file_name: null, video_chapters: [], delivery_days: null, rating: 5, reviews_count: 0, sales_count: 0, views: 0, boosted_until: null,
   created_at: '', updated_at: '', ...o,
 });
 const coupon = (o: Partial<Coupon>): Coupon => ({ id: 'c', code: 'X', type: 'percent', value: 10, min_total: 0, max_uses: null, uses: 0, expires_at: null, active: true, created_at: '', ...o });

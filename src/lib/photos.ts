@@ -1,6 +1,22 @@
 /* Photographies (Unsplash, licence Unsplash) — affichées en duotone violet via la classe .duotone. */
 const u = (id: string, w = 1400, h?: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=80`;
 
+/* Fonds des sections de l'accueil (affichés atténués en noir et blanc teinté violet) */
+export const SECTION_BG = {
+  categories: u('photo-1524995997946-a1c2e315a42f', 1800, 1000),
+  how: u('photo-1758611972971-1c8b9c6d7822', 1800, 1000),
+  finder: u('photo-1612299273045-362a39972259', 1800, 1100),
+  featured: u('photo-1497032628192-86f99bcd76bc', 1800, 1000),
+  bestsellers: u('photo-1499750310107-5fef28a66643', 1800, 1000),
+  courses: u('photo-1625690303837-654c9666d2d0', 1800, 1100),
+  services: u('photo-1573164573938-c9a3db2e84ff', 1800, 1000),
+  why: u('photo-1594077810908-9ffd89d704ac', 1800, 1000),
+  testimonials: u('photo-1530698060343-ae5da1a26d7f', 1800, 1000),
+  faq: u('photo-1518655048521-f130df041f66', 1800, 1000),
+  newsletter: u('photo-1726690330713-18c0c0efbdc0', 1800, 1000),
+  sponsored: u('photo-1593425546383-260c8b86730b', 1800, 1000),
+};
+
 export const PHOTOS = {
   hero: { src: u('photo-1604933762021-54a5858c9832', 2000, 1300), alt: 'Femme travaillant sur un ordinateur portable', credit: 'Daniel Thomas' },
   learner: { src: u('photo-1573496773780-0e1010b19882', 1200, 900), alt: 'Femme travaillant sur un ordinateur portable', credit: 'Christina @ wocintechchat.com' },

@@ -5,7 +5,9 @@ import { Breadcrumb, Pagination, SectionHeading } from '@/components/ui/Basics';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Filters, ShopSearch, SortSelect } from '@/components/shop/ShopControls';
 import { EmptyArt } from '@/components/illustrations/Art';
-import { getCategories, listProducts, productsWhere, typeCounts, type SortKey } from '@/lib/catalog';
+import { decorate, getCategories, listProducts, productsWhere, typeCounts, type SortKey } from '@/lib/catalog';
+import { sponsoredProducts } from '@/lib/boosts';
+import { SponsoredStrip } from '@/components/product/Sponsored';
 import { typeLabelPlural } from '@/lib/format';
 import type { ProductType } from '@/lib/types';
 
@@ -22,6 +24,10 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
     listProducts({ q: sp.q, type, category: sp.categorie, sort: (sp.tri as SortKey) || 'populaires', page, level: sp.niveau, maxPrice: Number(sp.prix_max) || undefined }),
     getCategories(), typeCounts(), productsWhere({ bestseller: true }, 4),
   ]);
+  // « À la une » : uniquement en première page, sans recherche, et cohérent avec les filtres actifs
+  const sponsored = page === 1 && !sp.q
+    ? await decorate((await sponsoredProducts(12)).filter((p) => (!type || p.type === type) && (!res.category || p.category_id === res.category.id)).slice(0, 3))
+    : [];
   const title = res.category?.name ?? (type ? typeLabelPlural[type] : 'La boutique');
   const hrefFor = (p: number) => { const q = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]); q.set('page', String(p)); return `/boutique?${q}`; };
 
@@ -48,6 +54,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
               <p className="text-sm text-neutral-600" aria-live="polite"><span className="font-semibold text-ink tabular">{res.total}</span> produit{res.total > 1 ? 's' : ''}{sp.q ? <> pour « <span className="text-ink">{sp.q}</span> »</> : null}</p>
               <Suspense><SortSelect /></Suspense>
             </div>
+            <SponsoredStrip products={sponsored} />
             {res.products.length ? (
               <>
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{res.products.map((p) => <ProductCard key={p.id} p={p} />)}</div>

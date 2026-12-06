@@ -9,9 +9,11 @@ import { Accordion, Carousel } from '@/components/ui/Interactive';
 import { Reveal } from '@/components/ui/Reveal';
 import { BuyNowButton } from '@/components/cart/CartButtons';
 import { NewsletterForm } from '@/components/home/Newsletter';
-import { getCategories, getFaqs, getTestimonials, productsWhere, typeCounts } from '@/lib/catalog';
+import { decorate, getCategories, getFaqs, getTestimonials, productsWhere, typeCounts } from '@/lib/catalog';
+import { sponsoredProducts } from '@/lib/boosts';
 import { formatPrice, typeLabelPlural } from '@/lib/format';
-import { PHOTOS } from '@/lib/photos';
+import { PHOTOS, SECTION_BG } from '@/lib/photos';
+import { SectionBg } from '@/components/ui/SectionBg';
 import { CountUp } from '@/components/home/CountUp';
 import { Tilt } from '@/components/home/Tilt';
 import { PathFinder, type FinderProduct } from '@/components/home/PathFinder';
@@ -23,9 +25,10 @@ import { coverSrc } from '@/lib/media';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [featured, bestsellers, courses, services, testimonials, faqs, counts, cats, all] = await Promise.all([
+  const [featured, bestsellers, courses, services, testimonials, faqs, counts, cats, all, sponsored] = await Promise.all([
     productsWhere({ featured: true }, 6), productsWhere({ bestseller: true }, 8), productsWhere({ type: 'course' }, 4),
     productsWhere({ type: 'service' }, 3, 'price'), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), getCategories(), productsWhere({ status: 'published' }, 80),
+    sponsoredProducts(6).then(decorate),
   ]);
   const finder: FinderProduct[] = all.map((p) => ({ id: p.id, slug: p.slug, title: p.title, type: p.type, level: p.level, category: p.categoryName ?? '', price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p), rating: p.rating, subtitle: p.subtitle }));
   const top = bestsellers[0];
@@ -109,7 +112,8 @@ export default async function HomePage() {
       )}
 
       {/* 5 — CATÉGORIES */}
-      <section className="section">
+      <section className="section relative isolate overflow-hidden">
+        <SectionBg src={SECTION_BG.categories} />
         <div className="container">
           <SectionHeading eyebrow="Catégories" title={<>Quatre façons<br />d’avancer.</>} intro="Choisissez le format qui correspond à votre manière d’apprendre et à votre besoin du moment."
             action={<Link href="/boutique" className="btn-outline">Tout le catalogue <ArrowRight size={16} /></Link>} />
@@ -134,7 +138,8 @@ export default async function HomePage() {
       </section>
 
       {/* COMMENT ÇA MARCHE */}
-      <section className="section relative overflow-hidden border-t hairline">
+      <section className="section relative isolate overflow-hidden border-t hairline">
+        <SectionBg src={SECTION_BG.how} tone="violet" position="center 30%" />
         <div className="container">
           <SectionHeading eyebrow="Comment ça marche" title={<>Trois étapes,<br />moins de deux minutes.</>} align="center"
             intro="Aucune carte bancaire nécessaire : vous payez avec votre compte Mobile Money et votre contenu s’ouvre aussitôt." />
@@ -170,10 +175,34 @@ export default async function HomePage() {
       </section>
 
       {/* TROUVEZ VOTRE PARCOURS */}
-      {finder.length > 0 && <section className="container pb-20 md:pb-28"><Reveal><PathFinder products={finder} /></Reveal></section>}
+      {finder.length > 0 && (
+        <section className="relative isolate overflow-hidden py-20 md:py-28">
+          <SectionBg src={SECTION_BG.finder} />
+          <div className="container"><Reveal><PathFinder products={finder} /></Reveal></div>
+        </section>
+      )}
+
+      {/* À LA UNE — produits boostés par les vendeurs */}
+      {sponsored.length > 0 && (
+        <section className="relative isolate overflow-hidden bg-ink py-20 text-white md:py-24">
+          <SectionBg src={SECTION_BG.sponsored} tone="dark" position="center 40%" />
+          <div className="container">
+            <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="eyebrow text-violet-300"><Sparkles size={14} />À la une</p>
+                <h2 className="mt-4 text-display-md text-white">Les créateurs à découvrir cette semaine.</h2>
+                <p className="mt-3 max-w-xl text-white/65">Une sélection de produits mis en avant par les vendeurs certifiés OPALIS.</p>
+              </div>
+              <Link href="/devenir-vendeur" className="btn-white shrink-0">Vendre et booster mes produits <ArrowRight size={16} /></Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">{sponsored.slice(0, 3).map((p) => <ProductCard key={p.id} p={p} />)}</div>
+          </div>
+        </section>
+      )}
 
       {/* 6 — PRODUITS EN VEDETTE */}
-      <section className="section bg-violet-50/60 pt-20">
+      <section className="section relative isolate overflow-hidden pt-20">
+        <SectionBg src={SECTION_BG.featured} tone="violet" />
         <div className="container">
           <SectionHeading eyebrow="Sélection" title="Produits en vedette" intro="Nos contenus les plus complets, choisis par l’équipe éditoriale."
             action={<Link href="/boutique?tri=notes" className="btn-outline">Voir la sélection <ArrowRight size={16} /></Link>} />
@@ -183,7 +212,8 @@ export default async function HomePage() {
 
       {/* 7 — MEILLEURES VENTES */}
       {top && (
-        <section className="section">
+        <section className="section relative isolate overflow-hidden">
+          <SectionBg src={SECTION_BG.bestsellers} />
           <div className="container">
             <SectionHeading eyebrow="Meilleures ventes" title={<>Ce que tout le monde<br />lit en ce moment.</>} />
             <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center [&>*]:min-w-0">
@@ -220,7 +250,8 @@ export default async function HomePage() {
       )}
 
       {/* 8 — FORMATIONS */}
-      <section className="relative overflow-hidden bg-ink py-24 text-white md:py-32">
+      <section className="relative isolate overflow-hidden bg-ink py-24 text-white md:py-32">
+        <SectionBg src={SECTION_BG.courses} tone="dark" />
         <div className="absolute inset-0 grid-lines opacity-[0.15] [filter:invert(1)]" />
         <div className="absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-violet opacity-30 blur-3xl" />
         <div className="container relative grid gap-14 lg:grid-cols-[1fr_1.25fr] lg:items-center">
@@ -245,7 +276,8 @@ export default async function HomePage() {
       </section>
 
       {/* 9 — SERVICES */}
-      <section className="section">
+      <section className="section relative isolate overflow-hidden">
+        <SectionBg src={SECTION_BG.services} position="center 25%" />
         <div className="container">
           <SectionHeading eyebrow="Services" title={<>Besoin d’un expert ?<br />On s’en occupe.</>} intro="Des prestations au périmètre clair, à prix affiché, avec un interlocuteur dédié du devis à la livraison."
             action={<Link href="/services" className="btn-outline">Toutes les prestations <ArrowRight size={16} /></Link>} />
@@ -277,7 +309,8 @@ export default async function HomePage() {
       </section>
 
       {/* 10 — POURQUOI NOUS CHOISIR */}
-      <section className="section bg-violet-50/60">
+      <section className="section relative isolate overflow-hidden">
+        <SectionBg src={SECTION_BG.why} tone="violet" />
         <div className="container grid gap-14 lg:grid-cols-2 lg:items-center">
           <div className="relative">
             <div className="duotone aspect-[4/5] rounded-xl"><img src={PHOTOS.learner.src} alt={PHOTOS.learner.alt} loading="lazy" /></div>
@@ -308,7 +341,8 @@ export default async function HomePage() {
       </section>
 
       {/* 11 — TÉMOIGNAGES */}
-      {testimonials.length > 0 && <section className="section">
+      {testimonials.length > 0 && <section className="section relative isolate overflow-hidden">
+        <SectionBg src={SECTION_BG.testimonials} position="center 30%" />
         <div className="container">
           <SectionHeading eyebrow="Témoignages" title="Ils ont franchi le cap." align="center" intro="Avis de clients ayant effectué un achat vérifié sur la plateforme." />
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
@@ -330,7 +364,8 @@ export default async function HomePage() {
       </section>}
 
       {/* 12 — FAQ */}
-      <section className="section border-t hairline">
+      <section className="section relative isolate overflow-hidden border-t hairline">
+        <SectionBg src={SECTION_BG.faq} tone="violet" />
         <div className="container grid gap-12 lg:grid-cols-[1fr_1.6fr]">
           <div>
             <SectionHeading eyebrow="FAQ" title="Questions fréquentes" intro="Vous ne trouvez pas votre réponse ? Notre équipe vous répond sous 24 h ouvrées." />
@@ -343,7 +378,8 @@ export default async function HomePage() {
       <RecentlyViewed title="Reprendre où vous en étiez" />
 
       {/* 13 — NEWSLETTER */}
-      <section className="pb-20 md:pb-28">
+      <section className="relative isolate overflow-hidden py-20 md:py-28">
+        <SectionBg src={SECTION_BG.newsletter} />
         <div className="container">
           <div className="relative overflow-hidden rounded-xl bg-violet-radial px-6 py-14 text-white md:px-16 md:py-20">
             <svg className="absolute -right-10 -top-10 h-80 w-80 opacity-40" viewBox="0 0 200 200" aria-hidden>{[90, 70, 50, 30].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#fff" strokeOpacity=".35" />)}</svg>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone } from 'lucide-react';
+import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { Breadcrumb, Price, Rating, SectionHeading } from '@/components/ui/Basics';
 import { Accordion, Tabs } from '@/components/ui/Interactive';
 import { ProductGallery } from '@/components/product/ProductGallery';
@@ -51,6 +51,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="flex flex-wrap items-center gap-2">
             <span className="badge-violet">{typeLabel[p.type]}</span>
             {p.categoryName && <span className="badge-outline">{p.categoryName}</span>}
+            {p.sponsored && <span className="badge gap-1 bg-violet text-white"><Sparkles size={11} />À la une</span>}
             {p.promoPercent ? <span className="badge-solid">Promotion -{p.promoPercent} %</span> : p.badge && <span className="badge-ink">{p.badge}</span>}
           </div>
           <h1 className="mt-5 text-display-md">{p.title}</h1>

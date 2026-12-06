@@ -13,6 +13,7 @@ export default async function SellerLayout({ children }: { children: React.React
     { href: '/vendeur', label: 'Tableau de bord', icon: 'Home' },
     { href: '/vendeur/produits', label: 'Mes produits', icon: 'Boxes', badge: drafts },
     { href: '/vendeur/produits/nouveau', label: 'Ajouter un produit', icon: 'PlusCircle' },
+    { href: '/vendeur/boosts', label: 'Booster mes ventes', icon: 'Rocket' },
     { href: '/vendeur/ventes', label: 'Ventes', icon: 'BarChart3' },
     { href: '/vendeur/portefeuille', label: 'Portefeuille', icon: 'Wallet' },
     { href: '/vendeur/boutique', label: 'Ma boutique', icon: 'Store' },

@@ -12,7 +12,7 @@ export const metadata = { title: 'Mes commandes' };
 
 export default async function OrdersPage() {
   const user = await requireUser();
-  const { rows: orders } = await store().list('orders', { eq: { user_id: user.id }, order: { column: 'created_at', ascending: false } });
+  const { rows: orders } = await store().list('orders', { eq: { user_id: user.id }, neq: { kind: 'boost' }, order: { column: 'created_at', ascending: false } });
   const ids = orders.map((o) => o.id);
   const [{ rows: items }, { rows: codes }] = ids.length
     ? await Promise.all([store().list('order_items', { in: { order_id: ids } }), store().list('access_codes', { in: { order_id: ids } })])

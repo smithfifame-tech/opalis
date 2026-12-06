@@ -21,7 +21,7 @@ export function SellerProductForm({ product, categories, commission }: { product
   const [price, setPrice] = useState(product?.price ?? 5000);
   useEffect(() => {
     if (state?.error) toast({ kind: 'error', title: 'Enregistrement impossible', description: state.error });
-    if (state?.ok) { toast({ kind: 'success', title: state.message ?? 'Enregistré' }); if (!product?.id && state.id) router.push(`/vendeur/produits/${state.id}?cree=1`); else router.refresh(); }
+    if (state?.ok) { toast({ kind: 'success', title: state.message ?? 'Enregistré' }); if (!product?.id && state.id) router.push(`/vendeur/produits/${state.id}?cree=1#couverture`); else router.refresh(); }
   }, [state, toast, router, product?.id]);
   const net = Math.round(price - (price * commission) / 100);
   return (
@@ -45,8 +45,9 @@ export function SellerProductForm({ product, categories, commission }: { product
       {type === 'course' ? <div><label htmlFor="duration" className="field-label">Durée totale</label><input id="duration" name="duration" defaultValue={product?.duration ?? ''} placeholder="Ex. 3 h 20" className="input" /></div>
         : type === 'service' ? <div><label htmlFor="delivery_days" className="field-label">Délai de réalisation (jours)</label><input id="delivery_days" name="delivery_days" type="number" min={1} defaultValue={product?.delivery_days ?? 7} className="input" /></div>
         : <div><label htmlFor="pages" className="field-label">Nombre de pages</label><input id="pages" name="pages" type="number" min={1} defaultValue={product?.pages ?? ''} className="input" /></div>}
-      <div><label htmlFor="status" className="field-label">Statut</label><select id="status" name="status" defaultValue={product?.status ?? 'draft'} className="input"><option value="draft">Brouillon (invisible)</option><option value="published">Publié</option></select></div>
-      <div className="sm:col-span-2"><Submit label={product?.id ? 'Enregistrer' : 'Créer le produit'} /></div>
+      <input type="hidden" name="status" value={product?.status ?? 'draft'} />
+      <div className="sm:col-span-2 flex flex-wrap items-center gap-3"><Submit label={product?.id ? 'Enregistrer les informations' : 'Continuer : photo de couverture'} />
+        {!product?.id && <span className="text-sm text-neutral-500">Vous pourrez tout modifier plus tard.</span>}</div>
     </form>
   );
 }
