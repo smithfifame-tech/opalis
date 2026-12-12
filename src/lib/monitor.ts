@@ -4,6 +4,9 @@ import { siteUrl } from './settings';
 import { sha256 } from './security';
 import { coverSrc, shopLogoSrc } from './media';
 import type { IssueKind, IssueSeverity, MonitorRun, SiteIssue } from './types';
+import { aiEnabled, askClaude } from './ai';
+
+export { aiEnabled };
 
 /* ==========================================================================
    Assistant IA de surveillance d'OPALIS
@@ -205,20 +208,6 @@ export async function healthScore() {
 }
 
 /* ── Analyse par l'IA (Claude) ── */
-export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
-const MODEL = () => process.env.MONITOR_AI_MODEL || 'claude-sonnet-5-5';
-
-async function askClaude(prompt: string, maxTokens = 3000): Promise<string> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', signal: AbortSignal.timeout(60000),
-    headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL(), max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] }),
-  });
-  if (!res.ok) throw new Error(`API IA ${res.status} : ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json() as { content?: { type: string; text?: string }[] };
-  return (data.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
-}
-
 const CONTEXT = `Site : OPALIS, place de marché de produits numériques (ebooks, formations vidéo, documents, services) au Bénin.
 Stack : Next.js 15 (App Router) + React 19 + TypeScript + Tailwind, hébergé sur Vercel, base PostgreSQL Supabase, paiement Mobile Money SaaSPay.
 Dossiers : src/app/(site) pages publiques, src/app/vendeur espace vendeur, src/app/admin back-office, src/lib logique métier, src/components composants.`;

@@ -10,14 +10,16 @@ import { store } from '@/lib/store';
 import { marketplaceConfig, sellerWallet } from '@/lib/marketplace';
 import { FALLBACK_NETWORKS } from '@/lib/payments';
 import { formatDateTime, formatPrice } from '@/lib/format';
-import { approveSellerAction, rejectSellerAction, saveMarketplaceAction, setSellerCommissionAction, suspendSellerAction } from '../actions';
+import { approveSellerAction, grantProAction, rejectSellerAction, saveMarketplaceAction, setSellerCommissionAction, suspendSellerAction } from '../actions';
+import { isPro, proConfig } from '@/lib/pro';
+import { Sparkles } from 'lucide-react';
 
 export const metadata = { title: 'Vendeurs' };
 const STATUS: Record<string, [string, string]> = { pending: ['À examiner', 'badge-solid'], approved: ['Certifié', 'badge-violet'], rejected: ['Refusé', 'badge-ink'], suspended: ['Suspendu', 'badge-ink'] };
 
 export default async function SellersAdmin() {
-  const [{ rows: sellers }, { rows: users }, { rows: items }, cfg] = await Promise.all([
-    store().list('sellers', { order: { column: 'created_at', ascending: false } }), store().list('users'), store().list('order_items'), marketplaceConfig(),
+  const [{ rows: sellers }, { rows: users }, { rows: items }, cfg, pro] = await Promise.all([
+    store().list('sellers', { order: { column: 'created_at', ascending: false } }), store().list('users'), store().list('order_items'), marketplaceConfig(), proConfig(),
   ]);
   const sold = items.filter((i) => i.seller_id);
   const wallets = Object.fromEntries(await Promise.all(sellers.filter((s) => s.status !== 'pending').map(async (s) => [s.id, await sellerWallet(s.id)] as const)));
@@ -77,7 +79,15 @@ export default async function SellersAdmin() {
                         <textarea id={`sp-${s.id}`} name="note" rows={2} className="input h-auto py-2" placeholder="Motif de la suspension" />
                         <Submit className="btn-outline btn-sm"><Ban size={14} />Suspendre</Submit>
                       </ActionForm>
-                      <Link href={`/vendeurs/${s.slug}`} target="_blank" className="link inline-flex items-center gap-1 text-sm">Voir la boutique publique <ExternalLink size={13} /></Link>
+                      <ActionForm action={grantProAction.bind(null, s.id)} className="flex items-end gap-2 border-t hairline pt-4">
+                        <div className="flex-1"><label htmlFor={`pro-${s.id}`} className="field-label">Offrir l’offre Pro {isPro(s) ? `(Pro jusqu’au ${formatDateTime(s.pro_until!)})` : ''}</label>
+                          <select id={`pro-${s.id}`} name="months" className="input" defaultValue="1"><option value="1">1 mois</option><option value="3">3 mois</option><option value="12">12 mois</option></select></div>
+                        <Submit className="btn-outline"><Sparkles size={14} />Offrir</Submit>
+                      </ActionForm>
+                      <div className="flex flex-wrap gap-4">
+                        <Link href={`/s/${s.slug}`} target="_blank" className="link inline-flex items-center gap-1 text-sm">Voir son site <ExternalLink size={13} /></Link>
+                        <Link href={`/vendeurs/${s.slug}`} target="_blank" className="link inline-flex items-center gap-1 text-sm">Voir la boutique publique <ExternalLink size={13} /></Link>
+                      </div>
                     </>
                   )}
                 </div>
@@ -92,6 +102,7 @@ export default async function SellersAdmin() {
           <div><label htmlFor="commission_percent" className="field-label">Commission (%)</label><input id="commission_percent" name="commission_percent" defaultValue={cfg.commission} className="input tabular" /></div>
           <div><label htmlFor="hold_days" className="field-label">Délai de sécurité (jours)</label><input id="hold_days" name="hold_days" type="number" min={0} max={60} defaultValue={cfg.holdDays} className="input tabular" /></div>
           <div><label htmlFor="min_withdrawal" className="field-label">Retrait minimum (FCFA)</label><input id="min_withdrawal" name="min_withdrawal" type="number" min={500} defaultValue={cfg.minWithdrawal} className="input tabular" /></div>
+          <div><label htmlFor="pro_price" className="field-label">Offre Pro (FCFA / mois)</label><input id="pro_price" name="pro_price" type="number" min={0} defaultValue={pro.price} className="input tabular" /></div>
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" name="enabled" defaultChecked={cfg.enabled} className="h-4 w-4 accent-violet" />Accepter de nouvelles demandes de boutique</label>
           <div className="sm:col-span-3"><Submit className="btn-primary">Enregistrer</Submit></div>
         </ActionForm>

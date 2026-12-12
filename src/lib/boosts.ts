@@ -151,7 +151,7 @@ export async function fulfillBoostOrder(order: Order) {
 }
 
 export const orderReturnPath = (o: Pick<Order, 'kind' | 'number' | 'access_token'>) =>
-  o.kind === 'boost' ? `/vendeur/boosts?commande=${encodeURIComponent(o.number)}` : `/confirmation?commande=${encodeURIComponent(o.number)}&t=${encodeURIComponent(o.access_token)}`;
+  o.kind === 'boost' ? `/vendeur/boosts?commande=${encodeURIComponent(o.number)}` : o.kind === 'pro' ? `/vendeur/pro?commande=${encodeURIComponent(o.number)}` : `/confirmation?commande=${encodeURIComponent(o.number)}&t=${encodeURIComponent(o.access_token)}`;
 
 /** Boosts d'un vendeur avec leurs résultats (vues et ventes gagnées pendant la période). */
 export async function sellerBoosts(sellerId: string) {

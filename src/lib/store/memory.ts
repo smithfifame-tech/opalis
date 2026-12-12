@@ -12,7 +12,7 @@ const g = globalThis as unknown as { __opalisMemoryDb?: DB };
 function db(): DB {
   if (!g.__opalisMemoryDb) g.__opalisMemoryDb = buildSeed() as DB;
   // Tables ajoutées après coup : toujours présentes, même dans une base mémoire déjà créée
-  for (const t of ['conversations', 'conversation_messages', 'site_issues', 'monitor_runs'] as const) g.__opalisMemoryDb[t] ??= [] as never;
+  for (const t of ['conversations', 'conversation_messages', 'site_issues', 'monitor_runs', 'seller_subscriptions'] as const) g.__opalisMemoryDb[t] ??= [] as never;
   return g.__opalisMemoryDb;
 }
 

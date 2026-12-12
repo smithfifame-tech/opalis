@@ -10,12 +10,12 @@ import { FavoriteButton } from '../engage/FavoriteButton';
 
 export const cartPayload = (p: ProductView) => ({ productId: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) });
 
-export function ProductCard({ p, priority = false }: { p: ProductView; priority?: boolean }) {
+export function ProductCard({ p, priority = false, hideFavorite = false }: { p: ProductView; priority?: boolean; hideFavorite?: boolean }) {
   const meta = p.type === 'course' ? [PlayCircle, p.duration] : p.type === 'service' ? [Clock, p.delivery_days ? `${p.delivery_days} jours` : null] : [FileText, p.pages ? `${p.pages} pages` : p.format];
   const Icon = meta[0] as typeof Clock;
   return (
     <article className="spotlight group card card-hover relative flex flex-col overflow-hidden" data-priority={priority || undefined}>
-      <FavoriteButton product={{ id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) }} className="absolute right-3 top-3 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 [&[aria-pressed=true]]:opacity-100" />
+      {!hideFavorite && <FavoriteButton product={{ id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) }} className="absolute right-3 top-3 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 [&[aria-pressed=true]]:opacity-100" />}
       <Link href={`/produit/${p.slug}`} className="relative block overflow-hidden bg-violet-50 p-6 pb-0" aria-label={p.title}>
         <div className="mx-auto aspect-[3/4] w-[72%] overflow-hidden rounded-t-sm shadow-[0_18px_40px_-18px_rgba(53,18,105,.55)] transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
           <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="h-full w-full" />
@@ -48,10 +48,10 @@ export function ProductCard({ p, priority = false }: { p: ProductView; priority?
   );
 }
 
-export function ProductGrid({ products, cols = 3 }: { products: ProductView[]; cols?: 3 | 4 }) {
+export function ProductGrid({ products, cols = 3, hideFavorite = false }: { products: ProductView[]; cols?: 3 | 4; hideFavorite?: boolean }) {
   return (
     <div className={`grid gap-5 sm:grid-cols-2 ${cols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-      {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 3} />)}
+      {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 3} hideFavorite={hideFavorite} />)}
     </div>
   );
 }

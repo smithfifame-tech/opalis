@@ -4,7 +4,7 @@ import type { Query, Store } from './types';
 /* Adaptateur PostgreSQL direct (pooler Supabase Supavisor) — rôle applicatif dédié, schéma isolé.
    Utilisé quand DATABASE_URL est défini. Même API que les adaptateurs mémoire et Supabase REST. */
 
-const JSON_COLS = new Set(['features', 'includes', 'curriculum', 'faq', 'video_chapters', 'product_ids', 'raw', 'payload', 'data', 'detail']);
+const JSON_COLS = new Set(['features', 'includes', 'curriculum', 'faq', 'video_chapters', 'product_ids', 'raw', 'payload', 'data', 'detail', 'site']);
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 const id = (s: string) => { if (!IDENT.test(s)) throw new Error(`Identifiant SQL invalide : ${s}`); return `"${s}"`; };
 

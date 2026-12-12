@@ -142,7 +142,7 @@ export async function initPayment(order: Order): Promise<{ redirectUrl: string; 
       const ref = ` · Réf. OPL:${publicId}`;
       const session = await saspayCall<{ id: string; checkout_url: string }>('POST', '/checkout-sessions/', {
         amount: toDecimalString(order.total), currency: order.currency, country: countryFromPhone(phone),
-        description: `${order.kind === 'boost' ? 'Boost vendeur' : 'Commande'} ${order.number} — OPALIS${ref}`.slice(0, 250),
+        description: `${order.kind === 'boost' ? 'Boost vendeur' : order.kind === 'pro' ? 'Abonnement Pro vendeur' : 'Commande'} ${order.number} — OPALIS${ref}`.slice(0, 250),
         customer_email: order.email, customer_name: order.name.slice(0, 120), customer_phone: phone,
         return_url: `${siteUrl()}${(await import('./boosts')).orderReturnPath(order)}`,
         metadata: { tx: publicId, order_number: order.number, source: 'opalis' },
@@ -213,6 +213,7 @@ export async function settleTransaction(publicId: string, v: { status: ProviderS
 async function fulfillOrder(order: Order) {
   const s = store();
   if (order.kind === 'boost') { await (await import('./boosts')).fulfillBoostOrder(order); return; }
+  if (order.kind === 'pro') { await (await import('./pro')).fulfillProOrder(order); return; }
   const { issueCodesForOrder, grantEntitlement } = await import('./access');
   let userId = order.user_id;
   if (!userId) {

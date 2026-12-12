@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...pages,
       ...products.map((p) => ({ url: `${base}/produit/${p.slug}`, lastModified: new Date(p.updated_at), changeFrequency: 'weekly' as const, priority: 0.7 })),
       ...sellers.map((s) => ({ url: `${base}/vendeurs/${s.slug}`, lastModified: new Date(s.updated_at), changeFrequency: 'weekly' as const, priority: 0.6 })),
+      ...sellers.map((s) => ({ url: `${base}/s/${s.slug}`, lastModified: new Date(s.updated_at), changeFrequency: 'weekly' as const, priority: 0.6 })),
     ];
   } catch { return pages; }
 }

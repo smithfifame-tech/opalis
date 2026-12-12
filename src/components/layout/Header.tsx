@@ -31,6 +31,8 @@ const MEGA = [
 
 export function Header({ user }: { user: HeaderUser | null }) {
   const pathname = usePathname();
+  // Accueil = vitrine de la place de marché : pas de favoris ni de panier (ils vivent sur les sites des vendeurs et les fiches produits)
+  const isHome = pathname === "/";
   const router = useRouter();
   const { count, setOpen } = useCart();
   const [mobile, setMobile] = useState(false);
@@ -79,7 +81,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
               <Search size={16} /> Rechercher <kbd className="rounded border border-neutral-200 px-1.5 text-[11px] font-mono">⌘K</kbd>
             </button>
             <button onClick={() => setSearch(true)} className="btn-ghost h-10 w-10 p-0 md:hidden" aria-label="Rechercher"><Search size={19} /></button>
-            <FavLink />
+            {!isHome && <FavLink />}
             {user ? (
               <Dropdown trigger={
                 <button className="btn-ghost h-10 gap-2 px-2" aria-label="Mon compte">
@@ -97,10 +99,10 @@ export function Header({ user }: { user: HeaderUser | null }) {
             ) : (
               <Link href="/connexion" className="btn-ghost hidden h-10 sm:inline-flex"><User size={17} /> Connexion</Link>
             )}
-            <button onClick={() => setOpen(true)} className="btn-primary relative h-10 px-3.5" aria-label={`Panier, ${count} article(s)`}>
+            {!isHome && <button onClick={() => setOpen(true)} className="btn-primary relative h-10 px-3.5" aria-label={`Panier, ${count} article(s)`}>
               <ShoppingBag size={17} /><span className="hidden sm:inline">Panier</span>
               {count > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-violet px-1 text-[11px] font-semibold tabular">{count}</span>}
-            </button>
+            </button>}
             <button onClick={() => setMobile((m) => !m)} className="btn-ghost h-10 w-10 p-0 lg:hidden" aria-label="Menu" aria-expanded={mobile}>
               {mobile ? <X size={20} /> : <Menu size={20} />}
             </button>

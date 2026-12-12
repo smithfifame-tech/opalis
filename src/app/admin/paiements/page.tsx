@@ -48,6 +48,12 @@ export default async function PaymentsAdmin() {
               </li>
             ))}
           </ol>
+          <div className="mt-6 rounded-lg bg-violet-50 p-4 text-sm text-violet-deep">
+            <p className="font-semibold">Dès que la clé est valide, tout fonctionne automatiquement :</p>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              {['Achats des clients (site principal et sites des vendeurs)', 'Boosts « À la une » des vendeurs', 'Abonnements à l’offre Pro', 'Retraits des vendeurs vers Mobile Money'].map((x) => <li key={x} className="flex gap-2"><CheckCircle2 size={15} className="mt-0.5 shrink-0" />{x}</li>)}
+            </ul>
+          </div>
           <div className="mt-6">
             <p className="label">Adresse de notification à déclarer</p>
             <CopyField value={hookUrl} />

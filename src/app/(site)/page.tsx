@@ -24,7 +24,6 @@ import { SectionBg } from '@/components/ui/SectionBg';
 import { CountUp } from '@/components/home/CountUp';
 import { Tilt } from '@/components/home/Tilt';
 import { Magnetic } from '@/components/motion/Effects';
-import { RecentlyViewed } from '@/components/engage/Recent';
 import { LogoMark } from '@/components/ui/LogoMark';
 import { autoBannerSrc, coverSrc, shopBannerSrc } from '@/lib/media';
 
@@ -143,7 +142,7 @@ export default async function HomePage() {
               </div>
               <Link href="/vendeur/boosts" className="btn-white shrink-0"><Rocket size={16} />Booster mes produits</Link>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">{sponsored.slice(0, 3).map((p) => <ProductCard key={p.id} p={p} />)}</div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">{sponsored.slice(0, 3).map((p) => <ProductCard key={p.id} p={p} hideFavorite />)}</div>
           </div>
         </section>
       )}
@@ -155,7 +154,7 @@ export default async function HomePage() {
           <div className="container">
             <SectionHeading eyebrow="Nouveautés" title="Fraîchement mis en vente" intro="Les derniers produits digitaux publiés par nos vendeurs."
               action={<Link href="/boutique?tri=nouveautes" className="btn-outline">Toutes les nouveautés <ArrowRight size={16} /></Link>} />
-            <ProductGrid products={newest} cols={4} />
+            <ProductGrid products={newest} cols={4} hideFavorite />
           </div>
         </section>
       )}
@@ -216,7 +215,7 @@ export default async function HomePage() {
                 {bestsellers.slice(1).map((p, i) => (
                   <div key={p.id} className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                     <p className="mb-3 font-mono text-sm text-neutral-400">{String(i + 2).padStart(2, '0')}</p>
-                    <ProductCard p={p} />
+                    <ProductCard p={p} hideFavorite />
                   </div>
                 ))}
               </Carousel>
@@ -290,7 +289,7 @@ export default async function HomePage() {
           <div>
             <p className="eyebrow text-violet-300"><span className="h-px w-6 bg-violet-300" />Pour les créateurs</p>
             <h2 className="mt-5 text-display-lg text-white">Transformez votre savoir en revenus.</h2>
-            <p className="mt-6 text-lg text-white/65">Ouvrez votre boutique gratuitement. Vous fixez vos prix, OPALIS s’occupe du paiement, de la livraison sécurisée et de la visibilité. Commission de {market.commission} % seulement sur les ventes.</p>
+            <p className="mt-6 text-lg text-white/65">Ouvrez votre boutique et recevez votre propre site de vente, gratuitement. Vous fixez vos prix, OPALIS s’occupe du paiement, de la livraison sécurisée et de la visibilité. Commission de {market.commission} % seulement sur les ventes.</p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Link href="/devenir-vendeur" className="btn-white btn-lg">Devenir vendeur <ArrowRight size={18} /></Link>
               <Link href="/vendeur" className="btn btn-lg border border-white/25 text-white hover:bg-white/10">Mon espace vendeur</Link>
@@ -298,11 +297,11 @@ export default async function HomePage() {
           </div>
           <ol className="grid gap-4 sm:grid-cols-2">
             {[
-              [Store, 'Créez votre boutique', 'Photo, couverture, présentation : votre vitrine est prête après vérification.'],
+              [Store, 'Votre site gratuit', 'Après vérification, vous recevez votre propre site de vente : nom, logo, couleurs, tout se règle en un clic.'],
               [Upload, 'Publiez vos produits', 'Ebooks, vidéos, modèles ou services, avec aperçu gratuit pour convaincre.'],
               [FacebookGlyph, 'Liez votre page Facebook', 'Votre fil Facebook s’affiche sur votre boutique, boostez-le sur l’accueil.'],
               [MessageCircle, 'Répondez à vos clients', 'Messagerie intégrée : les acheteurs vous écrivent, vous répondez ici.'],
-              [Rocket, 'Boostez vos ventes', 'Passez « À la une » quelques jours, payé depuis votre solde.'],
+              [Sparkles, 'Offre Pro avec IA', 'L’assistant IA crée votre site, rédige vos fiches et vous aide à répondre aux clients.'],
               [Wallet, 'Retirez vos gains', `Vers votre Mobile Money dès ${formatPrice(market.minWithdrawal)}.`],
             ].map(([Icon, t, d], i) => {
               const I = Icon as typeof Store;
@@ -389,7 +388,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <RecentlyViewed title="Reprendre où vous en étiez" />
 
       {/* NEWSLETTER */}
       <section className="relative isolate overflow-hidden py-20 md:py-28">

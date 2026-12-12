@@ -18,6 +18,8 @@ export default async function SellerLayout({ children }: { children: React.React
     { href: '/vendeur', label: 'Tableau de bord', icon: 'Home' },
     { href: '/vendeur/produits', label: 'Mes produits', icon: 'Boxes', badge: drafts },
     { href: '/vendeur/produits/nouveau', label: 'Ajouter un produit', icon: 'PlusCircle' },
+    { href: '/vendeur/site', label: 'Mon site', icon: 'Globe' },
+    { href: '/vendeur/pro', label: seller.plan === 'pro' && seller.pro_until && new Date(seller.pro_until) > new Date() ? 'Assistant IA (Pro)' : 'Offre Pro (IA)', icon: 'Sparkles' },
     { href: '/vendeur/messages', label: 'Messages clients', icon: 'MessageCircle', badge: unreadMessages },
     { href: '/vendeur/facebook', label: 'Page Facebook', icon: 'Megaphone' },
     { href: '/vendeur/boosts', label: 'Booster mes ventes', icon: 'Rocket' },
@@ -28,7 +30,7 @@ export default async function SellerLayout({ children }: { children: React.React
   return (
     <SidebarShell nav={nav} user={{ name: seller.shop_name, email: user.email, role: 'seller', avatar: shopLogoSrc(seller) }}
       footer={<>
-        <Link href={`/vendeurs/${seller.slug}`} target="_blank" className="mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-violet hover:bg-violet-50"><ExternalLink size={18} />Voir ma boutique</Link>
+        <Link href={`/s/${seller.slug}`} target="_blank" className="mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-violet hover:bg-violet-50"><ExternalLink size={18} />Voir mon site</Link>
         <Link href="/compte" className="mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-neutral-600 hover:bg-neutral-100"><User size={18} />Mon compte client</Link>
       </>}>
       {children}

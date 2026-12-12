@@ -442,7 +442,10 @@ export async function saveMarketplaceAction(_: AdminResult, fd: FormData): Promi
   if (!Number.isFinite(hold) || hold < 0 || hold > 60) return err('Délai de sécurité entre 0 et 60 jours.');
   if (!Number.isFinite(min) || min < 500) return err('Retrait minimum : 500 FCFA au moins.');
   const current = (await getSettings()).marketplace;
-  await saveSettings({ marketplace: { ...current, enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min } });
+  const proRaw = String(fd.get('pro_price') ?? '').trim();
+  const proPrice = proRaw === '' ? current?.pro_price : Math.round(Number(proRaw));
+  if (proPrice !== undefined && (!Number.isFinite(proPrice) || proPrice < 0 || proPrice > 1_000_000)) return err('Prix de l’offre Pro invalide.');
+  await saveSettings({ marketplace: { ...current, enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min, ...(proPrice !== undefined ? { pro_price: proPrice } : {}) } });
   revalidatePath('/', 'layout'); return ok('Réglages de la place de marché enregistrés.');
 }
 
@@ -511,5 +514,18 @@ export async function refreshWithdrawalAction(id: string): Promise<AdminResult> 
     const st = await refreshWithdrawal(id);
     revalidatePath('/admin/retraits');
     return ok(st === 'paid' ? 'Envoi confirmé.' : st === 'failed' ? 'Envoi refusé : montant rendu au vendeur.' : 'Toujours en cours chez l’opérateur.');
+  } catch (e) { return err((e as Error).message); }
+}
+
+/* ── Offre Pro offerte par l'administrateur ── */
+export async function grantProAction(sellerId: string, _: AdminResult, fd: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const months = Math.round(Number(fd.get('months')));
+  if (![1, 3, 12].includes(months)) return err('Durée invalide.');
+  try {
+    const { grantPro } = await import('@/lib/pro');
+    const sub = await grantPro(sellerId, months);
+    revalidatePath('/admin/vendeurs');
+    return ok(`Offre Pro offerte jusqu’au ${new Date(sub!.ends_at!).toLocaleDateString('fr-FR')}.`);
   } catch (e) { return err((e as Error).message); }
 }

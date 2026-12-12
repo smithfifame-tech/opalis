@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { MessageCircle, Package, ShoppingBag, Star } from 'lucide-react';
+import { Globe, MessageCircle, Package, ShoppingBag, Star } from 'lucide-react';
 import Link from 'next/link';
 import { FacebookEmbed, FollowOnFacebook } from '@/components/seller/FacebookPage';
 import { Breadcrumb } from '@/components/ui/Basics';
@@ -58,7 +58,8 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             <span className="flex items-center gap-2"><ShoppingBag size={16} />{sales.toLocaleString('fr-FR')} vente{sales > 1 ? 's' : ''}</span>
             {rating && <span className="flex items-center gap-2"><Star size={16} />{rating.toFixed(1)} / 5</span>}
             {seller.approved_at && <span>Vendeur depuis {formatDate(seller.approved_at)}</span>}
-            <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`} className="btn-white btn-sm"><MessageCircle size={15} />Contacter le vendeur</Link>
+            <Link href={`/s/${seller.slug}`} className="btn-white btn-sm"><Globe size={15} />Visiter son site</Link>
+            <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`} className="btn btn-sm border border-white/30 text-white hover:bg-white/10"><MessageCircle size={15} />Contacter le vendeur</Link>
             {seller.facebook_page_url && <FollowOnFacebook url={seller.facebook_page_url} className="btn btn-sm border border-white/30 text-white hover:bg-white/10" />}
             <span className="[&_a]:!bg-white [&_a]:!text-ink [&_button]:!border-white/30 [&_button]:!text-white"><ShareButton title={`Boutique ${seller.shop_name}`} path={`/vendeurs/${seller.slug}`} price={`${rows.length} produits`} /></span>
           </div>

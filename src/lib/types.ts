@@ -42,7 +42,7 @@ export interface Order {
   affiliate_code: string | null; access_token: string; is_test: boolean;
   gift_name: string | null; gift_email: string | null; gift_message: string | null; paid_at: string | null; created_at: string; updated_at: string;
   /** 'products' : achat classique · 'boost' : mise en avant payée par un vendeur */
-  kind: 'products' | 'boost'; boost_id: string | null;
+  kind: 'products' | 'boost' | 'pro'; boost_id: string | null; subscription_id?: string | null;
 }
 export interface OrderItem {
   id: string; order_id: string; product_id: string; title: string; type: ProductType; unit_price: number; quantity: number;
@@ -55,6 +55,19 @@ export interface Seller {
   status: SellerStatus; review_note: string | null; commission_percent: number | null; approved_at: string | null; created_at: string; updated_at: string;
   /** Page Facebook liée (adresse publique, jamais d'identifiants) et sa mise en avant payée sur le site */
   facebook_page_url?: string | null; facebook_page_name?: string | null; facebook_boosted_until?: string | null;
+  /** Mini-site gratuit du vendeur (/s/[slug]) : apparence et contenus réglés depuis son tableau de bord */
+  site?: SellerSite | null;
+  /** Offre : 'free' (gratuite) ou 'pro' (assistant IA) tant que pro_until est dans le futur */
+  plan?: 'free' | 'pro'; pro_until?: string | null;
+}
+export interface SellerSite {
+  tagline?: string; color?: string; theme?: 'light' | 'dark'; font?: 'moderne' | 'elegant' | 'arrondi';
+  about?: string; announcement?: string; whatsapp?: string; instagram?: string; tiktok?: string; email?: string;
+  featured_product_id?: string | null; show_reviews?: boolean; hero_title?: string; cta_label?: string;
+}
+export interface SellerSubscription {
+  id: string; seller_id: string; plan: 'pro'; months: number; price: number; status: 'pending' | 'active' | 'expired' | 'cancelled';
+  paid_with: 'wallet' | 'mobile_money' | 'admin' | null; order_id: string | null; starts_at: string | null; ends_at: string | null; created_at: string;
 }
 export interface SellerLedgerEntry {
   id: string; seller_id: string; kind: 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'; amount: number;
@@ -118,7 +131,7 @@ export interface StoreSettings {
   store_name: string; tagline: string; contact_email: string; contact_phone: string; address: string;
   currency: string; announcement: { enabled: boolean; text: string; link_label: string; link_href: string };
   socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
-  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; boost_enabled?: boolean; boost_packages?: BoostPackage[] };
+  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; boost_enabled?: boolean; boost_packages?: BoostPackage[]; pro_price?: number };
 }
 /* ── Messagerie clients ↔ vendeurs ── */
 export interface Conversation {
@@ -153,5 +166,6 @@ export interface Tables {
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
   sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
   conversations: Conversation; conversation_messages: ConversationMessage; site_issues: SiteIssue; monitor_runs: MonitorRun;
+  seller_subscriptions: SellerSubscription;
 }
 export type TableName = keyof Tables;
