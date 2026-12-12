@@ -7,13 +7,16 @@ import { computeStats } from '@/lib/admin/data';
 import { store } from '@/lib/store';
 import { formatPrice, relativeTime } from '@/lib/format';
 import { getPaymentMode } from '@/lib/payments';
+import { healthScore } from '@/lib/monitor';
+import { Sparkles } from 'lucide-react';
 
 export const metadata = { title: 'Tableau de bord' };
 
 export default async function AdminDashboard() {
-  const [s, { rows: recent }, { rows: tickets }, { rows: requests }, mode] = await Promise.all([
+  const [s, { rows: recent }, { rows: tickets }, { rows: requests }, mode, health, { rows: urgent }] = await Promise.all([
     computeStats(30), store().list('orders', { order: { column: 'created_at', ascending: false }, limit: 7 }),
     store().list('tickets', { eq: { status: 'open' }, limit: 4 }), store().list('service_requests', { eq: { status: 'new' }, limit: 4 }), getPaymentMode(),
+    healthScore().catch(() => null), store().list('site_issues', { eq: { status: 'open' }, in: { severity: ['critical', 'high'] }, limit: 3 }).catch(() => ({ rows: [] as { id: string; title: string }[] })),
   ]);
   return (
     <>
@@ -23,6 +26,14 @@ export default async function AdminDashboard() {
           <AlertTriangle size={17} />{mode === 'test' ? 'Paiements en MODE TEST : SaaSPay n’est pas configuré.' : 'Paiement fermé : configurez SaaSPay.'}
           <Link href="/admin/parametres" className="ml-auto font-medium underline">Configurer</Link>
         </div>
+      )}
+      {health !== null && (
+        <Link href="/admin/ia" className={`mb-6 flex flex-wrap items-center gap-3 rounded-lg px-4 py-3 text-sm transition ${urgent.length ? 'bg-ink text-white hover:bg-violet-deep' : 'border border-neutral-200 bg-white hover:border-violet'}`}>
+          <Sparkles size={17} className={urgent.length ? '' : 'text-violet'} />
+          <span className="font-medium">Assistant IA : santé du site {health}/100</span>
+          <span className={urgent.length ? 'text-white/75' : 'text-neutral-500'}>{urgent.length ? `${urgent.length} problème(s) prioritaire(s) — ${urgent[0].title}` : 'Aucun problème prioritaire.'}</span>
+          <span className="ml-auto font-medium underline">Ouvrir</span>
+        </Link>
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Chiffre d’affaires" value={formatPrice(s.revenue)} delta={s.revenueDelta} hint="vs 30 j précédents" />

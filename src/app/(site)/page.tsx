@@ -17,7 +17,7 @@ import { FacebookEmbed, FacebookGlyph, FollowOnFacebook } from '@/components/sel
 import { decorate, getCategories, getFaqs, getTestimonials, productsWhere, typeCounts } from '@/lib/catalog';
 import { sponsoredFacebookPages, sponsoredProducts } from '@/lib/boosts';
 import { marketplaceConfig } from '@/lib/marketplace';
-import { store } from '@/lib/store';
+import { listShops } from '@/lib/shops';
 import { formatPrice, typeLabelPlural } from '@/lib/format';
 import { PHOTOS, SECTION_BG } from '@/lib/photos';
 import { SectionBg } from '@/components/ui/SectionBg';
@@ -27,27 +27,13 @@ import { Magnetic } from '@/components/motion/Effects';
 import { RecentlyViewed } from '@/components/engage/Recent';
 import { LogoMark } from '@/components/ui/LogoMark';
 import { autoBannerSrc, coverSrc, shopBannerSrc } from '@/lib/media';
-import type { Product } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
-
-/** Boutiques de vendeurs certifiés, classées par ventes. */
-async function topShops(limit = 6) {
-  const [{ rows: sellers }, { rows: prods }] = await Promise.all([
-    store().list('sellers', { eq: { status: 'approved' }, limit: 200 }),
-    store().list('products', { eq: { status: 'published' }, limit: 2000 }),
-  ]);
-  return sellers.map((s) => {
-    const mine = prods.filter((p: Product) => p.seller_id === s.id);
-    const rated = mine.filter((p) => p.reviews_count > 0);
-    return { s, products: mine.length, sales: mine.reduce((t, p) => t + p.sales_count, 0), rating: rated.length ? rated.reduce((t, p) => t + p.rating, 0) / rated.length : null };
-  }).filter((x) => x.products > 0).sort((a, b) => b.sales - a.sales || b.products - a.products).slice(0, limit);
-}
 
 export default async function HomePage() {
   const [newest, bestsellers, testimonials, faqs, counts, cats, sponsored, fbPages, shops, market] = await Promise.all([
     productsWhere({}, 8, 'created_at'), productsWhere({ bestseller: true }, 8), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), getCategories(),
-    sponsoredProducts(6).then(decorate), sponsoredFacebookPages(3), topShops(6), marketplaceConfig(),
+    sponsoredProducts(6).then(decorate), sponsoredFacebookPages(3), listShops(6), marketplaceConfig(),
   ]);
   const top = bestsellers[0];
   const totalProducts = Object.values(counts).reduce((a, b) => a + b, 0);

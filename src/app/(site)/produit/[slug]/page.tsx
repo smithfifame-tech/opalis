@@ -40,8 +40,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => r.rating === s).length }));
   const saved = { id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) };
 
+  // Données structurées : Google peut afficher prix, note et disponibilité dans ses résultats
+  const site = (process.env.SITE_URL || '').replace(/\/$/, '');
+  const jsonLd = {
+    '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.subtitle || p.description.slice(0, 300), sku: p.id,
+    ...(coverSrc(p) ? { image: coverSrc(p)!.startsWith('http') ? coverSrc(p) : `${site}${coverSrc(p)}` } : {}),
+    ...(p.sellerName ? { brand: { '@type': 'Brand', name: p.sellerName } } : {}),
+    offers: { '@type': 'Offer', price: p.finalPrice, priceCurrency: p.currency || 'XOF', availability: 'https://schema.org/InStock', url: `${site}/produit/${p.slug}` },
+    ...(p.reviews_count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(p.rating.toFixed(1)), reviewCount: p.reviews_count } } : {}),
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <ScrollProgress />
       <TrackView product={saved} />
       <div className="container pt-8"><Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: typeLabelPlural[p.type], href: p.type === 'course' ? '/formations' : p.type === 'service' ? '/services' : `/boutique?type=${p.type}` }, { label: p.title }]} /></div>

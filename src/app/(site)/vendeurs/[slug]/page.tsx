@@ -44,7 +44,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
           <div className="absolute inset-0 bg-gradient-to-t from-violet-deep/90 via-transparent to-transparent" />
         </div>
         <div className="container relative pb-12 pt-10 md:pb-16 md:pt-14">
-          <div className="[&_*]:!text-white/70"><Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Boutiques', href: '/boutique' }, { label: seller.shop_name }]} /></div>
+          <div className="[&_*]:!text-white/70"><Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Boutiques', href: '/vendeurs' }, { label: seller.shop_name }]} /></div>
           <div className="mt-24 flex flex-col gap-6 md:mt-32 md:flex-row md:items-end">
             <div className="w-fit rounded-full bg-white p-1.5 shadow-lift"><ShopAvatar seller={seller} size={112} /></div>
             <div className="flex-1">

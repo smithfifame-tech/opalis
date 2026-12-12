@@ -19,6 +19,7 @@ const NAV = [
   { label: 'Ebooks', href: '/boutique?type=ebook' },
   { label: 'Formations', href: '/formations' },
   { label: 'Services', href: '/services' },
+  { label: 'Vendeurs', href: '/vendeurs' },
   { label: 'À propos', href: '/a-propos' },
 ];
 const MEGA = [
