@@ -70,8 +70,8 @@ export default async function HomePage() {
       {/* ───────────────── HERO : le mur de couvertures ───────────────── */}
       <section className="relative isolate overflow-hidden bg-[#1E0A3C] text-white">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(80%_70%_at_85%_20%,#6428C8_0%,transparent_60%),radial-gradient(60%_60%_at_0%_100%,#351269_0%,transparent_70%)]" />
-        <div className="container grid items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.02fr_1fr] lg:gap-8 lg:py-0">
-          <div className="lg:py-28">
+        <div className="container grid grid-cols-1 items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.02fr_1fr] lg:gap-8 lg:py-0 [&>*]:min-w-0">
+          <div className="min-w-0 lg:py-28">
             <p className="flex items-center gap-2 text-sm text-violet-200"><Store size={16} />La place de marché des créateurs numériques</p>
             <h1 className="font-display mt-6 text-white text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[78px]">
               Le savoir des créateurs, prêt à télécharger.
@@ -83,7 +83,7 @@ export default async function HomePage() {
               <Search size={20} className="ml-2 shrink-0 text-neutral-400" />
               <label htmlFor="home-q" className="sr-only">Rechercher un produit</label>
               <input id="home-q" name="q" placeholder="Marketing, Excel, couture, business plan…" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-neutral-400" />
-              <button className="h-11 shrink-0 rounded-lg bg-violet px-5 text-[15px] font-medium text-white transition hover:bg-violet-700">Rechercher</button>
+              <button className="h-11 shrink-0 rounded-lg bg-violet px-4 text-[15px] font-medium text-white transition hover:bg-violet-700 sm:px-5">Rechercher</button>
             </form>
             {popularCats.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2 text-sm">
