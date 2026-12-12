@@ -6,11 +6,12 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { CartProvider } from '@/components/cart/CartProvider';
 import { RouteProgress } from '@/components/motion/RouteProgress';
 import { StaleVersionGuard } from '@/components/motion/StaleVersionGuard';
+import { MonitorReporter } from '@/components/monitor/MonitorReporter';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
-  title: { default: 'OPALIS — Ebooks, formations et services numériques', template: '%s · OPALIS' },
-  description: 'Ebooks, formations vidéo, documents et prestations pour apprendre, créer et développer votre activité. Paiement Mobile Money sécurisé, accès immédiat.',
+  title: { default: 'OPALIS — La place de marché des produits digitaux', template: '%s · OPALIS' },
+  description: 'Achetez et vendez ebooks, formations vidéo, modèles et services numériques. Boutiques de créateurs certifiés, paiement Mobile Money sécurisé, accès immédiat.',
   openGraph: { type: 'website', locale: 'fr_FR', siteName: 'OPALIS' },
   icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }] },
   twitter: { card: 'summary_large_image' },
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <RouteProgress />
         <StaleVersionGuard />
+        <MonitorReporter />
         <ToastProvider>
           <CartProvider>{children}</CartProvider>
         </ToastProvider>

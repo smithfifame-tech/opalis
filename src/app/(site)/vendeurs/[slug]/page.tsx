@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Package, ShoppingBag, Star } from 'lucide-react';
+import { MessageCircle, Package, ShoppingBag, Star } from 'lucide-react';
+import Link from 'next/link';
+import { FacebookEmbed, FollowOnFacebook } from '@/components/seller/FacebookPage';
 import { Breadcrumb } from '@/components/ui/Basics';
 import { ProductCard } from '@/components/product/ProductCard';
 import { CertifiedBadge, ShopAvatar } from '@/components/engage/ShopAvatar';
@@ -56,13 +58,21 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             <span className="flex items-center gap-2"><ShoppingBag size={16} />{sales.toLocaleString('fr-FR')} vente{sales > 1 ? 's' : ''}</span>
             {rating && <span className="flex items-center gap-2"><Star size={16} />{rating.toFixed(1)} / 5</span>}
             {seller.approved_at && <span>Vendeur depuis {formatDate(seller.approved_at)}</span>}
+            <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`} className="btn-white btn-sm"><MessageCircle size={15} />Contacter le vendeur</Link>
+            {seller.facebook_page_url && <FollowOnFacebook url={seller.facebook_page_url} className="btn btn-sm border border-white/30 text-white hover:bg-white/10" />}
             <span className="[&_a]:!bg-white [&_a]:!text-ink [&_button]:!border-white/30 [&_button]:!text-white"><ShareButton title={`Boutique ${seller.shop_name}`} path={`/vendeurs/${seller.slug}`} price={`${rows.length} produits`} /></span>
           </div>
         </div>
       </section>
-      <section className="container py-12 md:py-16">
-        {products.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      <section className={`container py-12 md:py-16 ${seller.facebook_page_url ? 'grid gap-8 lg:grid-cols-[1fr_340px] [&>*]:min-w-0' : ''}`}>
+        {products.length ? <div className={`grid gap-5 sm:grid-cols-2 ${seller.facebook_page_url ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>{products.map((p) => <ProductCard key={p.id} p={p} />)}</div>
           : <p className="rounded-xl border border-dashed border-neutral-300 p-12 text-center text-neutral-500">Cette boutique n’a pas encore publié de produit.</p>}
+        {seller.facebook_page_url && (
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-neutral-500">Sur Facebook</h2>
+            <FacebookEmbed url={seller.facebook_page_url} name={seller.facebook_page_name ?? seller.shop_name} height={520} />
+          </aside>
+        )}
       </section>
     </>
   );

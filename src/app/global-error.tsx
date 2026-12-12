@@ -1,9 +1,10 @@
 'use client';
 import { useEffect } from 'react';
 import { isStaleChunkError, reloadOnce } from '@/components/motion/StaleVersionGuard';
+import { reportToMonitor } from '@/components/monitor/MonitorReporter';
 
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
-  useEffect(() => { if (isStaleChunkError(error)) reloadOnce(); }, [error]);
+  useEffect(() => { if (isStaleChunkError(error)) reloadOnce(); else reportToMonitor('error_boundary', { message: `Site entier en erreur : ${error.message || error.digest || ''}`, stack: error.stack }); }, [error]);
   return (
     <html lang="fr">
       <body style={{ fontFamily: 'system-ui, sans-serif', display: 'grid', placeItems: 'center', minHeight: '100vh', margin: 0, color: '#111' }}>

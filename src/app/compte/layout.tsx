@@ -3,15 +3,17 @@ import { Shield, Store } from 'lucide-react';
 import { SidebarShell, type NavItem } from '@/components/account/Shell';
 import { isAdmin, requireUser } from '@/lib/auth';
 import { store } from '@/lib/store';
+import { unreadCount } from '@/lib/messages';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser('/compte');
-  const [{ count: unread }, { count: openTickets }, seller] = await Promise.all([
+  const [{ count: unread }, { count: openTickets }, seller, unreadMessages] = await Promise.all([
     store().list('notifications', { eq: { user_id: user.id, read: false }, limit: 1 }),
     store().list('tickets', { eq: { user_id: user.id, status: 'answered' }, limit: 1 }),
     store().findOne('sellers', { user_id: user.id }),
+    unreadCount('customer', user.id).catch(() => 0),
   ]);
   const nav: NavItem[] = [
     { href: '/compte', label: 'Tableau de bord', icon: 'Home' },
@@ -20,6 +22,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     { href: '/compte/formations', label: 'Formations', icon: 'GraduationCap' },
     { href: '/compte/commandes', label: 'Commandes', icon: 'Package' },
     { href: '/compte/factures', label: 'Factures', icon: 'FileText' },
+    { href: '/compte/messages', label: 'Messages', icon: 'MessageCircle', badge: unreadMessages },
     { href: '/compte/notifications', label: 'Notifications', icon: 'Bell', badge: unread },
     { href: '/compte/support', label: 'Support', icon: 'LifeBuoy', badge: openTickets },
     { href: '/compte/parametres', label: 'Paramètres', icon: 'Settings' },

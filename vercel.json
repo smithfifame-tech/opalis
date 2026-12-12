@@ -1,1 +1,4 @@
-{ "regions": ["cdg1"] }
+{
+  "regions": ["cdg1"],
+  "crons": [{ "path": "/api/monitor/cron", "schedule": "17 5 * * *" }]
+}

@@ -209,3 +209,22 @@ export async function requestWithdrawalAction(_: SellerResult, fd: FormData): Pr
   } catch (e) { return err((e as Error).message); }
 }
 
+
+/* ── Page Facebook : on enregistre uniquement l'adresse publique de la page ── */
+export async function saveFacebookPageAction(_: SellerResult, fd: FormData): Promise<SellerResult> {
+  const { seller } = await requireSeller();
+  const { normalizeFacebookUrl } = await import('@/lib/facebook');
+  const url = normalizeFacebookUrl(s(fd, 'facebook_page_url', 300));
+  if (!url) return err('Adresse de page Facebook invalide. Exemple : https://www.facebook.com/MaBoutique');
+  const name = s(fd, 'facebook_page_name', 80) || null;
+  await store().update('sellers', { eq: { id: seller.id } }, { facebook_page_url: url, facebook_page_name: name });
+  revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`); revalidatePath('/');
+  return ok('Page Facebook liée à votre boutique.');
+}
+
+export async function unlinkFacebookPageAction(): Promise<SellerResult> {
+  const { seller } = await requireSeller();
+  await store().update('sellers', { eq: { id: seller.id } }, { facebook_page_url: null, facebook_page_name: null });
+  revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`); revalidatePath('/');
+  return ok('Page Facebook retirée de votre boutique.');
+}

@@ -53,13 +53,17 @@ export interface Seller {
   id: string; user_id: string; shop_name: string; slug: string; bio: string; specialty: string; logo: string | null; banner: string | null;
   legal_name: string; phone: string; network: string; country: string; id_document: string | null;
   status: SellerStatus; review_note: string | null; commission_percent: number | null; approved_at: string | null; created_at: string; updated_at: string;
+  /** Page Facebook liée (adresse publique, jamais d'identifiants) et sa mise en avant payée sur le site */
+  facebook_page_url?: string | null; facebook_page_name?: string | null; facebook_boosted_until?: string | null;
 }
 export interface SellerLedgerEntry {
   id: string; seller_id: string; kind: 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'; amount: number;
   order_id: string | null; order_item_id: string | null; withdrawal_id: string | null; available_at: string; note: string | null; created_at: string;
 }
 export interface Boost {
-  id: string; product_id: string; seller_id: string | null; days: number; price: number;
+  /** 'product' : produit à la une · 'facebook' : page Facebook du vendeur à la une */
+  target?: 'product' | 'facebook';
+  id: string; product_id: string | null; seller_id: string | null; days: number; price: number;
   status: 'pending' | 'active' | 'expired' | 'cancelled'; paid_with: 'wallet' | 'mobile_money' | 'admin' | null; order_id: string | null;
   starts_at: string | null; ends_at: string | null; views_at_start: number; sales_at_start: number; created_at: string;
 }
@@ -116,6 +120,29 @@ export interface StoreSettings {
   socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
   marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; boost_enabled?: boolean; boost_packages?: BoostPackage[] };
 }
+/* ── Messagerie clients ↔ vendeurs ── */
+export interface Conversation {
+  id: string; seller_id: string; customer_id: string; product_id: string | null; subject: string;
+  last_message: string; last_sender: 'customer' | 'seller'; last_message_at: string;
+  customer_unread: number; seller_unread: number; created_at: string; updated_at: string;
+}
+export interface ConversationMessage { id: string; conversation_id: string; sender: 'customer' | 'seller'; sender_user_id: string; body: string; created_at: string }
+
+/* ── Assistant IA de surveillance ── */
+export type IssueKind = 'js_error' | 'server_error' | 'broken_image' | 'page_error' | 'slow_page' | 'data' | 'improvement';
+export type IssueSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+export interface SiteIssue {
+  id: string; fingerprint: string; kind: IssueKind; severity: IssueSeverity; source: 'client' | 'server' | 'scan' | 'ai';
+  title: string; message: string; path: string | null; detail: unknown; occurrences: number;
+  status: 'open' | 'auto_fixed' | 'fixed' | 'ignored'; resolution: string | null;
+  ai_diagnosis: string | null; ai_fix: string | null; notified: boolean;
+  first_seen: string; last_seen: string; created_at: string; updated_at: string;
+}
+export interface MonitorRun {
+  id: string; trigger: 'cron' | 'admin' | 'auto'; pages_checked: number; issues_found: number; auto_fixed: number;
+  health_score: number; summary: string; ai_used: boolean; duration_ms: number; created_at: string;
+}
+
 export interface SettingsRow { id: string; data: StoreSettings; updated_at: string }
 
 export interface Tables {
@@ -125,5 +152,6 @@ export interface Tables {
   ticket_messages: TicketMessage; notifications: Notification; email_logs: EmailLog; newsletter: NewsletterSub;
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
   sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
+  conversations: Conversation; conversation_messages: ConversationMessage; site_issues: SiteIssue; monitor_runs: MonitorRun;
 }
 export type TableName = keyof Tables;

@@ -4,6 +4,7 @@ import { AdminTitle } from '@/components/admin/AdminShell';
 import { StatCard } from '@/components/admin/Charts';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { BoostPicker } from '@/components/seller/BoostPicker';
+import { FacebookGlyph } from '@/components/seller/FacebookPage';
 import { requireSeller, sellerWallet } from '@/lib/marketplace';
 import { boostConfig, sellerBoosts } from '@/lib/boosts';
 import { refreshOrderPayment } from '@/lib/payments';
@@ -57,7 +58,7 @@ export default async function SellerBoostsPage({ searchParams }: { searchParams:
       <section className="card mb-6 p-6 md:p-8">
         <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold"><Rocket size={18} className="text-violet" />Nouveau boost</h2>
         {cfg.enabled
-          ? <BoostPicker products={published.map((p) => ({ id: p.id, title: p.title }))} packages={cfg.packages} walletAvailable={wallet.available} defaultProductId={sp.produit} />
+          ? <BoostPicker products={[...(seller.facebook_page_url ? [{ id: 'facebook', title: `Ma page Facebook${seller.facebook_page_name ? ` — ${seller.facebook_page_name}` : ''}` }] : []), ...published.map((p) => ({ id: p.id, title: p.title }))]} packages={cfg.packages} walletAvailable={wallet.available} defaultProductId={sp.produit} />
           : <p className="text-sm text-neutral-500">Le boost est momentanément indisponible.</p>}
       </section>
 
@@ -67,13 +68,14 @@ export default async function SellerBoostsPage({ searchParams }: { searchParams:
           <ul className="divide-y divide-neutral-100">
             {boosts.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
-                <span className="h-14 w-10 shrink-0 overflow-hidden rounded-[3px] shadow-soft">{b.product && <ProductCover variant={b.product.cover_variant} image={coverSrc(b.product)} title={b.product.title} type={b.product.type} className="h-full w-full" />}</span>
+                <span className="grid h-14 w-10 shrink-0 place-items-center overflow-hidden rounded-[3px] bg-violet-50 text-violet shadow-soft">{b.target === 'facebook' && <FacebookGlyph size={18} />}{b.product && <ProductCover variant={b.product.cover_variant} image={coverSrc(b.product)} title={b.product.title} type={b.product.type} className="h-full w-full" />}</span>
                 <div className="min-w-0 flex-1">
-                  {b.product ? <Link href={`/vendeur/produits/${b.product.id}/en-ligne`} className="block truncate font-medium hover:text-violet">{b.product.title}</Link> : <span className="text-neutral-500">Produit supprimé</span>}
+                  {b.target === 'facebook' ? <Link href="/vendeur/facebook" className="block truncate font-medium hover:text-violet">Ma page Facebook</Link>
+                    : b.product ? <Link href={`/vendeur/produits/${b.product.id}/en-ligne`} className="block truncate font-medium hover:text-violet">{b.product.title}</Link> : <span className="text-neutral-500">Produit supprimé</span>}
                   <p className="text-sm text-neutral-500">{b.days} jours · {formatPrice(b.price)} · {b.paid_with === 'wallet' ? 'payé avec le solde' : b.paid_with === 'mobile_money' ? 'payé par Mobile Money' : b.paid_with === 'admin' ? 'offert' : 'paiement en attente'}
                     {b.starts_at && b.ends_at ? ` · du ${formatDateTime(b.starts_at)} au ${formatDateTime(b.ends_at)}` : ` · demandé le ${formatDateTime(b.created_at)}`}</p>
                 </div>
-                {b.status !== 'pending' && <div className="flex gap-4 text-sm text-neutral-600"><span className="inline-flex items-center gap-1"><Eye size={14} />+{b.viewsGained}</span><span className="inline-flex items-center gap-1"><ShoppingBag size={14} />+{b.salesGained}</span></div>}
+                {b.status !== 'pending' && b.target !== 'facebook' && <div className="flex gap-4 text-sm text-neutral-600"><span className="inline-flex items-center gap-1"><Eye size={14} />+{b.viewsGained}</span><span className="inline-flex items-center gap-1"><ShoppingBag size={14} />+{b.salesGained}</span></div>}
                 <span className={`badge ${b.status === 'active' ? 'bg-violet text-white' : b.status === 'pending' ? 'badge-violet' : 'bg-neutral-100 text-neutral-600'}`}>{b.status === 'pending' ? <Clock size={12} /> : null}{LABEL[b.status]}</span>
               </li>
             ))}

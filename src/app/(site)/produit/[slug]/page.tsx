@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone, Sparkles, MessageCircle } from 'lucide-react';
 import { Breadcrumb, Price, Rating, SectionHeading } from '@/components/ui/Basics';
 import { Accordion, Tabs } from '@/components/ui/Interactive';
 import { ProductGallery } from '@/components/product/ProductGallery';
@@ -63,6 +63,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 ? <img src={p.sellerLogo} alt="" className="h-7 w-7 rounded-full object-cover" />
                 : <span className="grid h-7 w-7 place-items-center rounded-full bg-violet text-xs font-semibold text-white">{p.sellerName.slice(0, 1).toUpperCase()}</span>}
               <span>Vendu par <strong className="group-hover:text-violet-deep">{p.sellerName}</strong></span><BadgeCheck size={15} className="text-violet" />
+            </Link>
+          )}
+          {p.sellerSlug && (
+            <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(p.sellerSlug)}&produit=${encodeURIComponent(p.slug)}`} className="ml-2 mt-4 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-4 py-1.5 text-sm font-medium text-violet-deep transition hover:bg-violet hover:text-white">
+              <MessageCircle size={15} />Contacter le vendeur
             </Link>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm"><Rating value={p.rating} count={p.reviews_count} /><span className="text-neutral-500">{p.sales_count.toLocaleString('fr-FR')} {p.type === 'service' ? 'commandes' : 'ventes'}</span></div>

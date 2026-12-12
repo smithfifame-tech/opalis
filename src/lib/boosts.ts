@@ -44,6 +44,31 @@ function assertBoostable(p: Product | null, seller: Seller): asserts p is Produc
   if (p.status !== 'published') throw new Error('Publiez d’abord le produit : seul un produit en ligne peut être boosté.');
 }
 
+/** Valeur spéciale de « productId » : le vendeur booste sa page Facebook liée. */
+export const FACEBOOK_TARGET = 'facebook';
+export const isFacebookBoosted = (s: Pick<Seller, 'facebook_boosted_until' | 'facebook_page_url'>, now = Date.now()) =>
+  Boolean(s.facebook_page_url && s.facebook_boosted_until && new Date(s.facebook_boosted_until).getTime() > now);
+
+/** Cible d'un boost : produit publié du vendeur, ou sa page Facebook liée. */
+async function resolveTarget(seller: Seller, productId: string): Promise<{ target: 'product' | 'facebook'; product: Product | null; label: string }> {
+  if (productId === FACEBOOK_TARGET) {
+    const fresh = await store().get('sellers', seller.id);
+    if (!fresh?.facebook_page_url) throw new Error('Liez d’abord votre page Facebook (menu « Page Facebook »).');
+    return { target: 'facebook', product: null, label: `Page Facebook — ${fresh.facebook_page_name || fresh.shop_name}` };
+  }
+  const p = await store().get('products', productId);
+  assertBoostable(p, seller);
+  return { target: 'product', product: p, label: p.title };
+}
+
+/** Pages Facebook de vendeurs certifiés actuellement mises en avant (rotation horaire). */
+export async function sponsoredFacebookPages(limit = 3) {
+  const now = new Date().toISOString();
+  const { rows } = await store().list('sellers', { eq: { status: 'approved' }, gte: { facebook_boosted_until: now }, order: { column: 'facebook_boosted_until', ascending: false }, limit: limit * 3 });
+  const hour = Math.floor(Date.now() / 3_600_000);
+  return rows.filter((s) => s.facebook_page_url).map((s, i) => ({ s, k: (i * 7919 + hour * 104729) % 1000 })).sort((a, b) => a.k - b.k).map((x) => x.s).slice(0, limit);
+}
+
 async function pickPackage(days: number) {
   const cfg = await boostConfig();
   if (!cfg.enabled) throw new Error('Le boost est momentanément indisponible.');
@@ -58,6 +83,18 @@ export async function activateBoost(boostId: string, paidWith: Boost['paid_with'
   const b = await s.get('boosts', boostId);
   if (!b) return null;
   if (b.status === 'active' || b.status === 'expired') return b;
+  if (b.target === 'facebook') {
+    const seller = b.seller_id ? await s.get('sellers', b.seller_id) : null;
+    if (!seller) return null;
+    const live = seller.facebook_boosted_until && new Date(seller.facebook_boosted_until).getTime() > Date.now();
+    const from = live ? new Date(seller.facebook_boosted_until!) : new Date();
+    const until = new Date(from.getTime() + b.days * 86_400_000).toISOString();
+    const won = await s.update('boosts', { eq: { id: b.id, status: 'pending' } }, { status: 'active', paid_with: paidWith, starts_at: from.toISOString(), ends_at: until });
+    if (!won.length) return s.get('boosts', b.id);
+    await s.update('sellers', { eq: { id: seller.id } }, { facebook_boosted_until: until });
+    return won[0];
+  }
+  if (!b.product_id) return null;
   const p = await s.get('products', b.product_id);
   if (!p) return null;
   const start = isBoosted(p) ? new Date(p.boosted_until!) : new Date();
@@ -73,23 +110,21 @@ export async function activateBoost(boostId: string, paidWith: Boost['paid_with'
 /** Paiement depuis le solde disponible du vendeur. */
 export async function boostWithWallet(seller: Seller, productId: string, days: number) {
   const pkg = await pickPackage(days);
-  const p = await store().get('products', productId);
-  assertBoostable(p, seller);
+  const t = await resolveTarget(seller, productId);
   const wallet = await sellerWallet(seller.id);
   if (wallet.available < pkg.price) throw new Error(`Solde disponible insuffisant (${Math.floor(wallet.available)} FCFA). Payez par Mobile Money ou attendez vos prochaines ventes.`);
-  const b = await store().insert('boosts', { product_id: p.id, seller_id: seller.id, days: pkg.days, price: pkg.price, status: 'pending', paid_with: null, order_id: null, starts_at: null, ends_at: null, views_at_start: 0, sales_at_start: 0 });
-  if (pkg.price > 0) await store().insert('seller_ledger', { seller_id: seller.id, kind: 'adjustment', amount: -pkg.price, order_id: null, order_item_id: null, withdrawal_id: null, available_at: new Date().toISOString(), note: `Boost ${pkg.days} jours — ${p.title}`.slice(0, 200) });
+  const b = await store().insert('boosts', { target: t.target, product_id: t.product?.id ?? null, seller_id: seller.id, days: pkg.days, price: pkg.price, status: 'pending', paid_with: null, order_id: null, starts_at: null, ends_at: null, views_at_start: 0, sales_at_start: 0 });
+  if (pkg.price > 0) await store().insert('seller_ledger', { seller_id: seller.id, kind: 'adjustment', amount: -pkg.price, order_id: null, order_item_id: null, withdrawal_id: null, available_at: new Date().toISOString(), note: `Boost ${pkg.days} jours — ${t.label}`.slice(0, 200) });
   return activateBoost(b.id, 'wallet');
 }
 
 /** Paiement par Mobile Money : crée une commande « boost » que le circuit de paiement habituel règle. */
 export async function createBoostOrder(seller: Seller, user: { id: string; email: string }, productId: string, days: number): Promise<Order> {
   const pkg = await pickPackage(days);
-  const p = await store().get('products', productId);
-  assertBoostable(p, seller);
+  const t = await resolveTarget(seller, productId);
   if (pkg.price <= 0) throw new Error('Ce forfait est offert : activez-le directement depuis votre solde.');
   const settings = await getSettings();
-  const b = await store().insert('boosts', { product_id: p.id, seller_id: seller.id, days: pkg.days, price: pkg.price, status: 'pending', paid_with: null, order_id: null, starts_at: null, ends_at: null, views_at_start: 0, sales_at_start: 0 });
+  const b = await store().insert('boosts', { target: t.target, product_id: t.product?.id ?? null, seller_id: seller.id, days: pkg.days, price: pkg.price, status: 'pending', paid_with: null, order_id: null, starts_at: null, ends_at: null, views_at_start: 0, sales_at_start: 0 });
   const { count } = await store().list('orders', { limit: 1 });
   let number = `OPL-B${1001 + count}`;
   for (let i = 1; await store().findOne('orders', { number }); i++) number = `OPL-B${1001 + count + i}`;
@@ -108,10 +143,11 @@ export async function fulfillBoostOrder(order: Order) {
   if (!order.boost_id) return;
   const b = await activateBoost(order.boost_id, 'mobile_money');
   if (!b) return;
-  const p = await store().get('products', b.product_id);
-  if (order.user_id) await store().insert('notifications', { user_id: order.user_id, title: 'Boost activé', body: `« ${p?.title ?? 'Votre produit'} » est à la une jusqu’au ${new Date(b.ends_at!).toLocaleDateString('fr-FR')}.`, link: '/vendeur/boosts', read: false });
+  const p = b.product_id ? await store().get('products', b.product_id) : null;
+  const what = b.target === 'facebook' ? 'Votre page Facebook' : p?.title ?? 'Votre produit';
+  if (order.user_id) await store().insert('notifications', { user_id: order.user_id, title: 'Boost activé', body: `« ${what} » est à la une jusqu’au ${new Date(b.ends_at!).toLocaleDateString('fr-FR')}.`, link: '/vendeur/boosts', read: false });
   const { sendSimpleEmail } = await import('./emails');
-  await sendSimpleEmail(order.email, 'Votre boost est actif', 'Votre produit est à la une', `Paiement reçu (${order.number}). « ${p?.title ?? 'Votre produit'} » apparaît maintenant dans la sélection « À la une » de l’accueil et en tête de la boutique jusqu’au ${new Date(b.ends_at!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.`, 'seller_sale', { label: 'Suivre les résultats', href: `${siteUrl()}/vendeur/boosts` }).catch(() => {});
+  await sendSimpleEmail(order.email, 'Votre boost est actif', 'Votre produit est à la une', `Paiement reçu (${order.number}). « ${what} » apparaît maintenant dans la sélection « À la une » de l’accueil${b.target === 'facebook' ? '' : ' et en tête de la boutique'} jusqu’au ${new Date(b.ends_at!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.`, 'seller_sale', { label: 'Suivre les résultats', href: `${siteUrl()}/vendeur/boosts` }).catch(() => {});
 }
 
 export const orderReturnPath = (o: Pick<Order, 'kind' | 'number' | 'access_token'>) =>
@@ -120,7 +156,7 @@ export const orderReturnPath = (o: Pick<Order, 'kind' | 'number' | 'access_token
 /** Boosts d'un vendeur avec leurs résultats (vues et ventes gagnées pendant la période). */
 export async function sellerBoosts(sellerId: string) {
   const { rows } = await store().list('boosts', { eq: { seller_id: sellerId }, order: { column: 'created_at', ascending: false }, limit: 50 });
-  const ids = [...new Set(rows.map((b) => b.product_id))];
+  const ids = [...new Set(rows.map((b) => b.product_id).filter(Boolean))] as string[];
   const { rows: prods } = ids.length ? await store().list('products', { in: { id: ids } }) : { rows: [] as Product[] };
   const now = Date.now();
   return rows.map((b) => {

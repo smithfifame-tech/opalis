@@ -18,6 +18,16 @@ Sans aucune variable d’environnement, le site tourne en **mode démo** : donn�
 | Client | `client@opalis.demo` | `Client2026!` |
 | Super-admin | `admin@opalis.demo` | `Admin2026!` |
 
+## Nouveautés (décembre 2026)
+
+- **Accueil « place de marché »** : recherche, nouveautés, produits à la une, boutiques à découvrir, pages Facebook à suivre, section « Vendre sur OPALIS ».
+- **Page Facebook des vendeurs** (`/vendeur/facebook`) : le vendeur colle l’adresse de sa page (jamais d’identifiants Facebook), son fil s’affiche sur sa boutique, et il peut la **booster** sur l’accueil (même forfaits et paiement que les boosts produits).
+- **Messagerie clients ↔ vendeurs** : bouton « Contacter le vendeur » sur les fiches produits et les boutiques, `/compte/messages` côté client, `/vendeur/messages` côté vendeur, actualisation automatique, notifications et e-mail.
+- **Assistant IA** (`/admin/ia`) : capte les erreurs des visiteurs et du serveur, teste les pages chaque jour (et toutes les 6 h quand un admin navigue), corrige seul ce qui est sans risque (images disparues, boosts expirés, liens Facebook invalides), explique le reste avec le correctif proposé, suggère des améliorations, et prévient l’administrateur (tableau de bord + e-mail).
+
+**Mise à jour** : exécutez `supabase/migrations/009_messages_facebook_monitor.sql` dans le SQL Editor (ou `npm run db:migrate`), puis ajoutez dans Vercel `CRON_SECRET` et, pour l’analyse IA, `ANTHROPIC_API_KEY`.
+Si vous utilisez un rôle applicatif dédié (`opalis_app`), donnez-lui les droits sur les 4 nouvelles tables : `grant select, insert, update, delete on conversations, conversation_messages, site_issues, monitor_runs to opalis_app;`
+
 ## Stack
 
 Next.js 15 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 3 · Framer Motion · Supabase (PostgreSQL + Storage privé) · SaaSPay · Resend · Vitest.

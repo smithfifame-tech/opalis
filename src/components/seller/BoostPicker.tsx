@@ -34,7 +34,7 @@ export function BoostPicker({ products, packages, walletAvailable, defaultProduc
   return (
     <div>
       {products.length > 1 && (
-        <div className="mb-5"><label htmlFor="boost-product" className="field-label">Produit à booster</label>
+        <div className="mb-5"><label htmlFor="boost-product" className="field-label">Que voulez-vous booster ?</label>
           <select id="boost-product" className="input" value={productId} onChange={(e) => setProductId(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
       )}
       <fieldset>
@@ -55,9 +55,10 @@ export function BoostPicker({ products, packages, walletAvailable, defaultProduc
         </div>
       </fieldset>
       <ul className="mt-5 grid gap-2 text-sm text-neutral-600 sm:grid-cols-3">
-        <li className="flex gap-2"><Rocket size={16} className="shrink-0 text-violet" />Section « À la une » de l’accueil</li>
-        <li className="flex gap-2"><Rocket size={16} className="shrink-0 text-violet" />En tête de la boutique et de sa catégorie</li>
-        <li className="flex gap-2"><Rocket size={16} className="shrink-0 text-violet" />Badge « À la une » sur la fiche produit</li>
+        {(productId === 'facebook'
+          ? ['Section « Pages à suivre » de l’accueil', 'Fil de votre page affiché sur OPALIS', 'Bouton « Suivre » vers votre page']
+          : ['Section « À la une » de l’accueil', 'En tête de la boutique et de sa catégorie', 'Badge « À la une » sur la fiche produit']
+        ).map((t) => <li key={t} className="flex gap-2"><Rocket size={16} className="shrink-0 text-violet" />{t}</li>)}
       </ul>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" disabled={!!busy || !pkg || walletAvailable < (pkg?.price ?? 0)} onClick={() => pay('wallet')} className="btn-violet">

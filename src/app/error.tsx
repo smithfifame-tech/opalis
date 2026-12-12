@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ErrorArt } from '@/components/illustrations/Art';
 import { isStaleChunkError, reloadOnce } from '@/components/motion/StaleVersionGuard';
+import { reportToMonitor } from '@/components/monitor/MonitorReporter';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [reloading, setReloading] = useState(false);
   useEffect(() => {
     if (isStaleChunkError(error) && reloadOnce()) setReloading(true);
-    else console.error(error);
+    else { console.error(error); reportToMonitor('error_boundary', { message: error.message || `Erreur ${error.digest ?? ''}`, stack: error.stack }); }
   }, [error]);
   if (reloading) return <div className="grid min-h-[70vh] place-items-center text-neutral-500">Mise à jour du site…</div>;
   return (

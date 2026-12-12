@@ -3,17 +3,23 @@ import { ExternalLink, User } from 'lucide-react';
 import { SidebarShell, type NavItem } from '@/components/account/Shell';
 import { requireSeller } from '@/lib/marketplace';
 import { store } from '@/lib/store';
+import { unreadCount } from '@/lib/messages';
 import { shopLogoSrc } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {
   const { user, seller } = await requireSeller();
-  const { count: drafts } = await store().list('products', { eq: { seller_id: seller.id, status: 'draft' }, limit: 1 });
+  const [{ count: drafts }, unreadMessages] = await Promise.all([
+    store().list('products', { eq: { seller_id: seller.id, status: 'draft' }, limit: 1 }),
+    unreadCount('seller', seller.id).catch(() => 0),
+  ]);
   const nav: NavItem[] = [
     { href: '/vendeur', label: 'Tableau de bord', icon: 'Home' },
     { href: '/vendeur/produits', label: 'Mes produits', icon: 'Boxes', badge: drafts },
     { href: '/vendeur/produits/nouveau', label: 'Ajouter un produit', icon: 'PlusCircle' },
+    { href: '/vendeur/messages', label: 'Messages clients', icon: 'MessageCircle', badge: unreadMessages },
+    { href: '/vendeur/facebook', label: 'Page Facebook', icon: 'Megaphone' },
     { href: '/vendeur/boosts', label: 'Booster mes ventes', icon: 'Rocket' },
     { href: '/vendeur/ventes', label: 'Ventes', icon: 'BarChart3' },
     { href: '/vendeur/portefeuille', label: 'Portefeuille', icon: 'Wallet' },
