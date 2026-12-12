@@ -15,6 +15,8 @@
 }
 
 @layer components {
+  .font-display { font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif; font-optical-sizing: auto; }
+  .wall-mask { mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent); }
   /* Boutons — principal NOIR, secondaire contour, accent violet */
   .btn { @apply relative isolate inline-flex items-center justify-center gap-2 rounded-md px-5 h-11 text-[15px] font-medium transition-[background-color,color,border-color,transform,box-shadow] duration-200 select-none whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none active:scale-[0.97]; transition-timing-function: var(--ease-out); }
   .btn > svg:last-child:not(:first-child) { transition: transform var(--dur) var(--ease-spring); }

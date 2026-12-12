@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
+import { Bricolage_Grotesque } from 'next/font/google';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/Toast';
 import { CartProvider } from '@/components/cart/CartProvider';
 import { RouteProgress } from '@/components/motion/RouteProgress';
 import { StaleVersionGuard } from '@/components/motion/StaleVersionGuard';
 import { MonitorReporter } from '@/components/monitor/MonitorReporter';
+
+/** Police des grands titres de l'accueil (caractère « créateurs », bien lisible en grand). */
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
@@ -20,7 +24,7 @@ export const viewport: Viewport = { themeColor: '#351269', width: 'device-width'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="fr" className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable}`}>
       <body>
         <RouteProgress />
         <StaleVersionGuard />
