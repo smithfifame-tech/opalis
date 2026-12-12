@@ -73,7 +73,7 @@ export default async function HomePage() {
         <div className="container grid items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.02fr_1fr] lg:gap-8 lg:py-0">
           <div className="lg:py-28">
             <p className="flex items-center gap-2 text-sm text-violet-200"><Store size={16} />La place de marché des créateurs numériques</p>
-            <h1 className="font-display mt-6 text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[78px]">
+            <h1 className="font-display mt-6 text-white text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[78px]">
               Le savoir des créateurs, prêt à télécharger.
             </h1>
             <p className="mt-7 max-w-[34rem] text-lg leading-relaxed text-white/75">
@@ -214,7 +214,7 @@ export default async function HomePage() {
                 <div className="relative grid grid-cols-[1fr_110px] items-end gap-6 sm:grid-cols-[1fr_150px]">
                   <div>
                     <p className="text-sm text-violet-200">Numéro 1 des ventes</p>
-                    <h3 className="font-display mt-3 text-3xl font-semibold leading-tight">{top.title}</h3>
+                    <h3 className="font-display mt-3 text-3xl font-semibold leading-tight text-white">{top.title}</h3>
                     <p className="mt-3 text-white/70">{top.subtitle}</p>
                     <p className="mt-4 text-sm text-white/60">{top.sales_count.toLocaleString('fr-FR')} ventes{top.reviews_count ? `, noté ${top.rating.toFixed(1)}/5` : ''}{top.sellerName ? `, par ${top.sellerName}` : ''}</p>
                   </div>
@@ -240,7 +240,7 @@ export default async function HomePage() {
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_100%_100%,#6428C8_0%,transparent_65%)]" />
         <div className="container grid items-center gap-16 lg:grid-cols-[1fr_1.15fr]">
           <div>
-            <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] md:text-6xl">Vous créez ? Recevez votre propre site de vente.</h2>
+            <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-white md:text-6xl">Vous créez ? Recevez votre propre site de vente.</h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70">Chaque vendeur certifié reçoit gratuitement un site à son nom, avec son logo et ses couleurs. OPALIS encaisse les paiements Mobile Money et livre vos clients ; vous gardez {100 - market.commission} % de chaque vente.</p>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2">
               {[[Store, 'Site gratuit', 'Nom, logo, couleurs, textes : tout se règle depuis votre tableau de bord.'], [MessageCircle, 'Messagerie clients', 'Les acheteurs vous écrivent, vous répondez sur le site.'], [FacebookGlyph, 'Page Facebook liée', 'Votre fil Facebook s’affiche sur votre boutique.'], [Wallet, 'Retraits Mobile Money', `Vos gains partent sur votre numéro dès ${formatPrice(market.minWithdrawal)}.`], [Sparkles, `Offre Pro, ${pro.price.toLocaleString('fr-FR')} FCFA par mois`, 'Un assistant IA crée votre site, rédige vos fiches et prépare vos réponses.'], [Package, 'Tous les formats', 'PDF, vidéos, modèles ou prestations sur devis.']].map(([I, t, d]) => {
@@ -396,7 +396,7 @@ export default async function HomePage() {
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_80%_at_100%_0%,#6428C8_0%,transparent_60%)]" />
             <div className="relative grid gap-10 lg:grid-cols-2 lg:items-center">
               <div>
-                <h2 className="font-display text-4xl font-semibold tracking-[-0.03em] md:text-5xl">Les nouveautés, une fois par semaine.</h2>
+                <h2 className="font-display text-4xl font-semibold tracking-[-0.03em] text-white md:text-5xl">Les nouveautés, une fois par semaine.</h2>
                 <p className="mt-4 text-white/70">Nouveaux produits, offres réservées aux abonnés et ressources gratuites. Désinscription en un clic.</p>
               </div>
               <NewsletterForm />
