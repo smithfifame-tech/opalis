@@ -327,7 +327,7 @@ export function buildSeed() {
   if (ledger.reduce((t, l) => t + l.amount, 0) >= 20000) { withdrawals.push(wd); ledger.push({ id: uid(), seller_id: demoSeller.id, kind: 'withdrawal', amount: -20000, order_id: null, order_item_id: null, withdrawal_id: wd.id, available_at: daysAgo(6), note: 'Retrait Mobile Money', created_at: daysAgo(6) }); }
   return {
     sellers: [demoSeller], seller_ledger: ledger, withdrawals, boosts,
-    conversations: [], conversation_messages: [], site_issues: [], monitor_runs: [], seller_subscriptions: [], social_pages: [],
+    conversations: [], conversation_messages: [], site_issues: [], monitor_runs: [], seller_subscriptions: [], social_pages: [], user_ledger: [],
     users, categories, products, reviews, orders, order_items: items, payment_transactions: txs, access_codes: codes, entitlements: ents,
     progress, coupons, promotions, affiliates, service_requests: serviceRequests, tickets, ticket_messages: ticketMessages, notifications,
     email_logs: emailLogs, newsletter: [], contact_messages: contactMessages, testimonials, faqs, settings, webhook_events: [],

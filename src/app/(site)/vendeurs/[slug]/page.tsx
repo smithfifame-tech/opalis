@@ -15,6 +15,7 @@ import { autoBannerSrc, shopBannerSrc } from '@/lib/media';
 import { siteUrl } from '@/lib/settings';
 import { sellerPages } from '@/lib/social-pages';
 import { NetworkLogo } from '@/components/social/NetworkLogo';
+import { WhatsAppIcon } from '@/components/share/WhatsAppIcon';
 import { networkInfo } from '@/lib/social';
 
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             {seller.approved_at && <span>Vendeur depuis {formatDate(seller.approved_at)}</span>}
             <Link href={`/s/${seller.slug}`} className="btn-white btn-sm"><Globe size={15} />Visiter son site</Link>
             <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`} className="btn btn-sm border border-white/30 text-white hover:bg-white/10"><MessageCircle size={15} />Contacter le vendeur</Link>
+            {seller.whatsapp && <a href={`https://wa.me/${seller.whatsapp.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Bonjour ${seller.shop_name}, je viens de votre boutique OPALIS.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-[#25D366] text-white hover:bg-[#1ebe5a]"><WhatsAppIcon size={15} />WhatsApp</a>}
             {socials.length > 0
               ? <span className="flex items-center gap-1.5">{socials.map((p) => <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer nofollow" title={`${networkInfo(p.network)?.name} — ${p.handle}`} className="transition hover:-translate-y-0.5"><NetworkLogo network={p.network} size={34} rounded="rounded-full" /></a>)}</span>
               : seller.facebook_page_url && <FollowOnFacebook url={seller.facebook_page_url} className="btn btn-sm border border-white/30 text-white hover:bg-white/10" />}

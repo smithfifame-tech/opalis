@@ -237,7 +237,8 @@ async function fulfillOrder(order: Order) {
   }
   if (order.affiliate_code) {
     const a = await s.findOne('affiliates', { code: order.affiliate_code });
-    if (a) await s.update('affiliates', { eq: { id: a.id } }, { conversions: a.conversions + 1, earnings: a.earnings + Math.round((order.total * a.commission_percent) / 100) });
+    // Les ambassadeurs (liés à un compte) sont crédités par creditSellerSales ; ici, seulement les anciens affiliés gérés à la main
+    if (a && !a.user_id) await s.update('affiliates', { eq: { id: a.id } }, { conversions: a.conversions + 1, earnings: a.earnings + Math.round((order.total * a.commission_percent) / 100) });
   }
   if (userId) await s.insert('notifications', order.gift_email
     ? { user_id: userId, title: 'Cadeau envoyé', body: `Votre cadeau (commande ${order.number}) a été envoyé à ${order.gift_name}.`, link: '/compte/commandes', read: false }

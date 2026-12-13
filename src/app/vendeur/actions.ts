@@ -158,6 +158,15 @@ export async function saveShopAction(_: SellerResult, fd: FormData): Promise<Sel
   if (!/^\+\d{10,15}$/.test(phone)) return err('Numéro Mobile Money invalide.');
   if (!(await saspayNetworks()).some((n) => n.code === network)) return err('Opérateur Mobile Money invalide.');
   const patch: Record<string, unknown> = { shop_name: shop, bio, specialty, phone, network };
+  // WhatsApp public (facultatif) et part reversée aux ambassadeurs
+  const wa = s(fd, 'whatsapp', 30);
+  if (wa) { const n = normalizePhone(wa); if (!/^\+\d{10,15}$/.test(n)) return err('Numéro WhatsApp invalide. Exemple : +229 01 97 00 00 00.'); patch.whatsapp = n; } else patch.whatsapp = null;
+  if (fd.has('ambassador_percent')) {
+    const raw = s(fd, 'ambassador_percent', 5);
+    const v = Math.round(Number(raw));
+    if (raw === '' || !Number.isFinite(v) || v < 0 || v > 50) return err('Commission ambassadeurs : entre 0 et 50 %.');
+    patch.ambassador_percent = v;
+  }
   if (shop !== seller.shop_name) patch.slug = await uniqueShopSlug(shop, seller.id);
   const logo = fd.get('logo');
   if (logo instanceof File && logo.size) {

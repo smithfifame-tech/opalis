@@ -22,6 +22,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     { href: '/compte/formations', label: 'Formations', icon: 'GraduationCap' },
     { href: '/compte/commandes', label: 'Commandes', icon: 'Package' },
     { href: '/compte/factures', label: 'Factures', icon: 'FileText' },
+    { href: '/compte/ambassadeur', label: 'Ambassadeur', icon: 'Wallet' },
     { href: '/compte/reseaux', label: 'Réseaux sociaux', icon: 'Megaphone' },
     { href: '/compte/messages', label: 'Messages', icon: 'MessageCircle', badge: unreadMessages },
     { href: '/compte/notifications', label: 'Notifications', icon: 'Bell', badge: unread },

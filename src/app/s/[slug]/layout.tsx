@@ -7,6 +7,7 @@ import { store } from '@/lib/store';
 import { autoBannerSrc, shopBannerSrc, shopLogoSrc } from '@/lib/media';
 import { siteTheme, sitePath } from '@/lib/sites';
 import { siteUrl } from '@/lib/settings';
+import { WhatsAppIcon } from '@/components/share/WhatsAppIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,12 +34,19 @@ export default async function SellerSiteLayout({ children, params }: { children:
   const dark = t.theme === 'dark';
   const contactHref = `/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`;
   const year = new Date().getFullYear();
+  const wa = (t.site.whatsapp || seller.whatsapp || '').replace(/\D/g, '') || null;
   return (
     <div className={`min-h-screen ${dark ? 'bg-[#0d0d12] text-white' : 'bg-white text-ink'}`}
       style={{ ['--brand' as string]: t.color, ['--on-brand' as string]: t.onColor, fontFamily: t.fontFamily }}>
       {t.site.announcement && <div className="bg-[var(--brand)] px-4 py-2 text-center text-sm font-medium text-[var(--on-brand)]">{t.site.announcement}</div>}
       <SiteHeader base={base} name={seller.shop_name} logo={shopLogoSrc(seller)} productIds={rows.map((p) => p.id)} contactHref={contactHref} dark={dark} />
       <main id="contenu">{children}</main>
+      {wa && (
+        <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour ${seller.shop_name}, je viens de votre site.`)}`} target="_blank" rel="noopener noreferrer" aria-label={`Écrire à ${seller.shop_name} sur WhatsApp`}
+          className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_12px_30px_-8px_rgba(37,211,102,.7)] transition hover:scale-105">
+          <WhatsAppIcon size={28} />
+        </a>
+      )}
       <footer className={`mt-16 border-t ${dark ? 'border-white/10' : 'border-neutral-200'}`}>
         <div className="container flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
           <div>

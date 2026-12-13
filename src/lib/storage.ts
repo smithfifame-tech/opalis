@@ -109,3 +109,19 @@ export async function deleteStoredFile(filePath: string | null) {
   if (filePath.startsWith('tmp:')) { await fs.rm(path.join(TMP_DIR, path.basename(filePath.slice(4))), { force: true }); return; }
   if (isSupabaseConfigured()) await supabaseAdmin().storage.from(bucket()).remove([filePath]);
 }
+
+/** Lit entièrement un fichier résolu (pour le transformer, ex. filigrane). */
+export async function readResolvedFile(file: ResolvedFile): Promise<Buffer> {
+  if (file.kind === 'buffer') return file.data;
+  if (file.kind === 'local') return fs.readFile(file.filePath);
+  const res = file.kind === 'blob' ? await blobFetch(file.url) : await fetch(file.url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Lecture du fichier impossible (${res.status}).`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/** Enregistre un fichier généré par le serveur (stockage privé). Renvoie null si aucun stockage durable n'est disponible. */
+export async function storeGeneratedFile(pathname: string, data: Buffer, contentType: string): Promise<string | null> {
+  if (!isBlobConfigured()) return null;
+  const b = await blobPut(pathname, data, { access: 'private', addRandomSuffix: true, contentType });
+  return `blob:${b.url}`;
+}

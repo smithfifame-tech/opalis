@@ -10,15 +10,17 @@ import { FALLBACK_NETWORKS, getPaymentMode } from '@/lib/payments';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { markWithdrawalPaidAction, payWithdrawalAction, refreshWithdrawalAction, rejectWithdrawalAction } from '../actions';
 
-export const metadata = { title: 'Retraits vendeurs' };
+export const metadata = { title: 'Retraits' };
 const S: Record<string, [string, string]> = { requested: ['À payer', 'badge-solid'], processing: ['Envoi en cours', 'badge-violet'], paid: ['Payé', 'badge-violet'], rejected: ['Refusé', 'badge-ink'], failed: ['Échoué', 'badge-ink'] };
 
 export default async function WithdrawalsAdmin() {
   const [{ rows }, { rows: sellers }, mode] = await Promise.all([store().list('withdrawals', { order: { column: 'created_at', ascending: false } }), store().list('sellers'), getPaymentMode()]);
+  const userIds = [...new Set(rows.filter((r) => !r.seller_id && r.user_id).map((r) => r.user_id!))];
+  const { rows: users } = userIds.length ? await store().list('users', { in: { id: userIds } }) : { rows: [] };
   const todo = rows.filter((r) => r.status === 'requested');
   return (
     <>
-      <AdminTitle title="Retraits vendeurs" intro="Les vendeurs demandent leurs gains ; vous les envoyez sur leur Mobile Money." />
+      <AdminTitle title="Retraits" intro="Vendeurs et ambassadeurs demandent leurs gains ; vous les envoyez sur leur Mobile Money." />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard label="À payer" value={formatPrice(todo.reduce((t, r) => t + r.amount, 0))} hint={`${todo.length} demande(s)`} />
         <StatCard label="Envoyés" value={formatPrice(rows.filter((r) => r.status === 'paid').reduce((t, r) => t + r.amount, 0))} />
@@ -31,11 +33,13 @@ export default async function WithdrawalsAdmin() {
       <DataTable headers={['Vendeur', 'Montant', 'Mobile Money', 'Demandé le', 'Statut']} empty="Aucune demande de retrait."
         filters={[{ value: 'requested', label: 'À payer' }, { value: 'processing', label: 'En cours' }, { value: 'paid', label: 'Payés' }, { value: 'rejected', label: 'Refusés' }]}
         rows={rows.map((r) => {
-          const s = sellers.find((x) => x.id === r.seller_id);
+          const s = r.seller_id ? sellers.find((x) => x.id === r.seller_id) : null;
+          const u = !r.seller_id ? users.find((x) => x.id === r.user_id) : null;
+          const who = s?.shop_name ?? u?.name ?? '—';
           return {
-            id: r.id, filter: r.status, search: `${s?.shop_name} ${r.phone}`,
+            id: r.id, filter: r.status, search: `${who} ${r.phone}`,
             cells: [
-              <div key="v"><p className="font-medium">{s?.shop_name}</p><p className="text-xs text-neutral-500">{s?.legal_name}</p></div>,
+              <div key="v"><p className="font-medium">{who}</p><p className="text-xs text-neutral-500">{s ? s.legal_name : `Ambassadeur · ${u?.email ?? ''}`}</p></div>,
               <strong key="a" className="tabular">{formatPrice(r.amount)}</strong>,
               <div key="m"><p className="tabular">{r.phone}</p><p className="text-xs text-neutral-500">{FALLBACK_NETWORKS.find((n) => n.code === r.network)?.name ?? r.network}</p></div>,
               <span key="d" className="text-neutral-500">{formatDateTime(r.created_at)}</span>,
@@ -43,7 +47,7 @@ export default async function WithdrawalsAdmin() {
             ],
             actions: r.status === 'requested' ? <>
               {mode === 'saspay' && <ActionButton action={payWithdrawalAction.bind(null, r.id)} className="btn-violet btn-sm" confirm={`Envoyer ${formatPrice(r.amount)} sur le ${r.phone} via SaaSPay ?`} confirmLabel="Envoyer"><Send size={14} />Envoyer via SaaSPay</ActionButton>}
-              <DetailButton title={`Retrait — ${s?.shop_name}`} label={<><CheckCircle2 size={15} />Marquer payé</>} size="md">
+              <DetailButton title={`Retrait — ${who}`} label={<><CheckCircle2 size={15} />Marquer payé</>} size="md">
                 <div className="space-y-6 p-6">
                   <p className="text-sm text-neutral-600">Envoyez <strong className="text-ink">{formatPrice(r.amount)}</strong> au <strong className="text-ink">{r.phone}</strong> depuis votre tableau de bord SaaSPay, puis indiquez la référence.</p>
                   <ActionForm action={markWithdrawalPaidAction.bind(null, r.id)} className="space-y-3">
@@ -52,7 +56,7 @@ export default async function WithdrawalsAdmin() {
                     <Submit className="btn-primary w-full"><CheckCircle2 size={15} />Confirmer le paiement</Submit>
                   </ActionForm>
                   <ActionForm action={rejectWithdrawalAction.bind(null, r.id)} className="space-y-3 border-t hairline pt-5">
-                    <label htmlFor={`rej-${r.id}`} className="field-label">Ou refuser (le montant revient au vendeur)</label>
+                    <label htmlFor={`rej-${r.id}`} className="field-label">Ou refuser (le montant revient au bénéficiaire)</label>
                     <input id={`rej-${r.id}`} name="note" className="input" placeholder="Motif (ex. numéro invalide)" />
                     <Submit className="btn-outline btn-sm"><X size={14} />Refuser le retrait</Submit>
                   </ActionForm>

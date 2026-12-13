@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  ArrowRight, BadgeCheck, BarChart3, BookOpen, Check, Clock, CreditCard, ExternalLink, Palette, Smartphone, Globe2, Link2, Lock, Megaphone, MessageCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
+  ArrowRight, BadgeCheck, BarChart3, BookOpen, Check, Clock, CreditCard, ExternalLink, Gift, Palette, Smartphone, Globe2, Link2, Lock, Megaphone, MessageCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
 } from 'lucide-react';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
 /* Atouts du site affichés dans le bandeau défilant sous la bannière */
 const FEATURES: [typeof Store, string][] = [
   [Palette, 'Design'], [Megaphone, 'Marketing digital'], [ShoppingBag, 'E-commerce'], [CreditCard, 'Paiement SaaSPay'],
-  [Smartphone, 'Mobile Money'], [BookOpen, 'Ebooks et formations'], [Store, 'Site de vente gratuit'], [Rocket, 'Boost de pages sociales'], [Sparkles, 'Assistant IA'],
+  [Smartphone, 'Mobile Money'], [BookOpen, 'Ebooks et formations'], [Store, 'Site de vente gratuit'], [Rocket, 'Boost de pages sociales'], [Gift, 'Programme ambassadeurs'], [Sparkles, 'Assistant IA'],
 ];
 
 /* Accueil OPALIS : plateforme marketing et commerce numérique pour les entrepreneurs africains.
@@ -224,6 +224,24 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ───────────────── Ambassadeurs ───────────────── */}
+      <section className="bg-white pb-20 md:pb-28">
+        <div className="container">
+          <Reveal className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#F4F0FC] p-8 md:grid-cols-[1.3fr_1fr] md:p-12">
+            <div>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] md:text-4xl">Pas de produit à vendre ? Gagnez quand même.</h2>
+              <p className="mt-4 max-w-xl text-lg text-neutral-600">Devenez ambassadeur : partagez un lien vers n’importe quel produit et touchez une commission sur chaque vente, retirée sur votre Mobile Money.</p>
+              <div className="mt-7 flex flex-wrap gap-3"><Link href="/compte/ambassadeur" className="btn-primary btn-lg"><Gift size={18} />Obtenir mon lien</Link><Link href="/ambassadeurs" className="btn-outline btn-lg">Comment ça marche</Link></div>
+            </div>
+            <ul className="grid gap-3">
+              {[['1', 'Je partage mon lien sur WhatsApp'], ['2', 'Un contact achète dans les 30 jours'], ['3', 'Ma commission arrive dans mon portefeuille']].map(([n, t]) => (
+                <li key={n} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_12px_30px_-20px_rgba(53,18,105,.5)]"><span className="font-display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1E0A3C] text-white">{n}</span><span className="font-medium">{t}</span></li>
+              ))}
+            </ul>
+          </Reveal>
+        </div>
+      </section>
 
       {/* ───────────────── Abonnements ───────────────── */}
       <section id="abonnements" className="scroll-mt-20 bg-[#F4F0FC] py-20 md:py-28">

@@ -445,7 +445,11 @@ export async function saveMarketplaceAction(_: AdminResult, fd: FormData): Promi
   const proRaw = String(fd.get('pro_price') ?? '').trim();
   const proPrice = proRaw === '' ? current?.pro_price : Math.round(Number(proRaw));
   if (proPrice !== undefined && (!Number.isFinite(proPrice) || proPrice < 0 || proPrice > 1_000_000)) return err('Prix de l’offre Pro invalide.');
-  await saveSettings({ marketplace: { ...current, enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: min, ...(proPrice !== undefined ? { pro_price: proPrice } : {}) } });
+  const ambRaw = String(fd.get('ambassador_percent') ?? '').trim();
+  const amb = ambRaw === '' ? current?.ambassador_percent : Math.min(50, Math.max(0, Math.round(Number(ambRaw)) || 0));
+  const dlRaw = String(fd.get('download_limit') ?? '').trim();
+  const dl = dlRaw === '' ? current?.download_limit : Math.min(100, Math.max(0, Math.round(Number(dlRaw)) || 0));
+  await saveSettings({ marketplace: { ...current, enabled: fd.get('enabled') === 'on', commission_percent: commission, hold_days: hold, min_withdrawal: Math.max(3000, min), ...(proPrice !== undefined ? { pro_price: proPrice } : {}), ...(amb !== undefined ? { ambassador_percent: amb } : {}), ...(dl !== undefined ? { download_limit: dl } : {}) } });
   revalidatePath('/', 'layout'); return ok('Réglages de la place de marché enregistrés.');
 }
 

@@ -53,6 +53,8 @@ export interface Seller {
   id: string; user_id: string; shop_name: string; slug: string; bio: string; specialty: string; logo: string | null; banner: string | null;
   legal_name: string; phone: string; network: string; country: string; id_document: string | null;
   status: SellerStatus; review_note: string | null; commission_percent: number | null; approved_at: string | null; created_at: string; updated_at: string;
+  /** Part de chaque vente reversée à l'ambassadeur qui l'a apportée (null = taux par défaut du site) */
+  ambassador_percent?: number | null; whatsapp?: string | null;
   /** Page Facebook liée (adresse publique, jamais d'identifiants) et sa mise en avant payée sur le site */
   facebook_page_url?: string | null; facebook_page_name?: string | null; facebook_boosted_until?: string | null;
   /** Mini-site gratuit du vendeur (/s/[slug]) : apparence et contenus réglés depuis son tableau de bord */
@@ -87,7 +89,7 @@ export interface SocialPage {
 }
 export interface BoostPackage { days: number; price: number }
 export interface Withdrawal {
-  id: string; seller_id: string; amount: number; phone: string; network: string; status: 'requested' | 'processing' | 'paid' | 'rejected' | 'failed';
+  id: string; seller_id: string | null; user_id?: string | null; country?: string; amount: number; phone: string; network: string; status: 'requested' | 'processing' | 'paid' | 'rejected' | 'failed';
   provider_payout_id: string | null; idempotency_key: string; reference: string | null; note: string | null; processed_at: string | null; created_at: string; updated_at: string;
 }
 
@@ -101,7 +103,7 @@ export interface AccessCode {
   id: string; code: string; order_id: string | null; product_id: string; email: string; user_id: string | null;
   status: 'active' | 'redeemed' | 'revoked'; redeemed_at: string | null; created_at: string; note: string | null;
 }
-export interface Entitlement { id: string; user_id: string; product_id: string; order_id: string | null; source: 'purchase' | 'code' | 'admin'; created_at: string }
+export interface Entitlement { id: string; user_id: string; product_id: string; order_id: string | null; source: 'purchase' | 'code' | 'admin'; created_at: string; downloads?: number; watermarked_path?: string | null }
 export interface Progress { id: string; user_id: string; product_id: string; position: number; percent: number; updated_at: string }
 
 export interface Coupon {
@@ -114,6 +116,12 @@ export interface Promotion {
 export interface Affiliate {
   id: string; name: string; email: string; code: string; commission_percent: number; clicks: number; conversions: number;
   earnings: number; active: boolean; created_at: string;
+  /** Ambassadeur : compte utilisateur lié (les commissions vont dans son portefeuille) */
+  user_id?: string | null;
+}
+export interface UserLedgerEntry {
+  id: string; user_id: string; kind: 'commission' | 'commission_reversal' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'; amount: number;
+  order_id: string | null; order_item_id: string | null; withdrawal_id: string | null; available_at: string; note: string | null; created_at: string;
 }
 export interface ServiceRequest {
   id: string; service_id: string | null; name: string; email: string; phone: string | null; message: string; budget: string | null;
@@ -136,7 +144,7 @@ export interface StoreSettings {
   store_name: string; tagline: string; contact_email: string; contact_phone: string; address: string;
   currency: string; announcement: { enabled: boolean; text: string; link_label: string; link_href: string };
   socials: { label: string; href: string }[]; payments_test_mode: boolean; maintenance: boolean;
-  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; boost_enabled?: boolean; boost_packages?: BoostPackage[]; pro_price?: number };
+  marketplace?: { enabled: boolean; commission_percent: number; hold_days: number; min_withdrawal: number; ambassador_percent?: number; download_limit?: number; boost_enabled?: boolean; boost_packages?: BoostPackage[]; pro_price?: number };
 }
 /* ── Messagerie clients ↔ vendeurs ── */
 export interface Conversation {
@@ -171,6 +179,6 @@ export interface Tables {
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
   sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
   conversations: Conversation; conversation_messages: ConversationMessage; site_issues: SiteIssue; monitor_runs: MonitorRun;
-  seller_subscriptions: SellerSubscription; social_pages: SocialPage;
+  seller_subscriptions: SellerSubscription; social_pages: SocialPage; user_ledger: UserLedgerEntry;
 }
 export type TableName = keyof Tables;

@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { ArrowLeft, PartyPopper, Pencil, Rocket, Sparkles } from 'lucide-react';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { SharePanel } from '@/components/seller/SharePanel';
+import { ShareLinks } from '@/components/share/ShareLinks';
 import { BoostPicker } from '@/components/seller/BoostPicker';
 import { requireSeller, sellerWallet } from '@/lib/marketplace';
 import { boostConfig, isBoosted } from '@/lib/boosts';
@@ -57,6 +58,11 @@ export default async function ProductOnline({ params, searchParams }: { params: 
         <h2 className="text-xl font-semibold">Votre lien est prêt</h2>
         <p className="mb-6 mt-1 text-sm text-neutral-600">Envoyez-le à vos contacts, publiez-le en statut WhatsApp ou imprimez le QR code. Chaque achat via ce lien vous est crédité automatiquement.</p>
         <SharePanel url={url} title={p.title} message={message} qrSvg={qrSvg} qrPng={qrPng} fileBase={p.slug} />
+        <div className="mt-8 border-t hairline pt-6">
+          <h3 className="font-semibold">Lien d’achat direct</h3>
+          <p className="mb-4 mt-1 text-sm text-neutral-600">Idéal pour un statut WhatsApp ou une conversation : le client arrive directement au paiement Mobile Money, sans chercher le bouton.</p>
+          <ShareLinks url={`${siteUrl()}/acheter/${p.slug}`} text={`« ${p.title} » — ${formatPrice(p.price)}. Paiement Mobile Money en 1 minute, accès immédiat :`} />
+        </div>
       </section>
 
       <section id="booster" className={`card mt-6 scroll-mt-24 p-6 md:p-8 ${sp.booster ? 'ring-2 ring-violet ring-offset-2' : ''}`}>

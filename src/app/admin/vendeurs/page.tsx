@@ -8,6 +8,8 @@ import { StatCard } from '@/components/admin/Charts';
 import { ActionForm, Submit } from '@/components/account/ActionForm';
 import { store } from '@/lib/store';
 import { marketplaceConfig, sellerWallet } from '@/lib/marketplace';
+import { ambassadorConfig } from '@/lib/ambassadors';
+import { downloadLimit } from '@/lib/protection';
 import { FALLBACK_NETWORKS } from '@/lib/payments';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { approveSellerAction, grantProAction, rejectSellerAction, saveMarketplaceAction, setSellerCommissionAction, suspendSellerAction } from '../actions';
@@ -18,8 +20,8 @@ export const metadata = { title: 'Vendeurs' };
 const STATUS: Record<string, [string, string]> = { pending: ['À examiner', 'badge-solid'], approved: ['Certifié', 'badge-violet'], rejected: ['Refusé', 'badge-ink'], suspended: ['Suspendu', 'badge-ink'] };
 
 export default async function SellersAdmin() {
-  const [{ rows: sellers }, { rows: users }, { rows: items }, cfg, pro] = await Promise.all([
-    store().list('sellers', { order: { column: 'created_at', ascending: false } }), store().list('users'), store().list('order_items'), marketplaceConfig(), proConfig(),
+  const [{ rows: sellers }, { rows: users }, { rows: items }, cfg, pro, ambCfg, dlLimit] = await Promise.all([
+    store().list('sellers', { order: { column: 'created_at', ascending: false } }), store().list('users'), store().list('order_items'), marketplaceConfig(), proConfig(), ambassadorConfig(), downloadLimit(),
   ]);
   const sold = items.filter((i) => i.seller_id);
   const wallets = Object.fromEntries(await Promise.all(sellers.filter((s) => s.status !== 'pending').map(async (s) => [s.id, await sellerWallet(s.id)] as const)));
@@ -101,7 +103,9 @@ export default async function SellersAdmin() {
         <ActionForm action={saveMarketplaceAction} className="mt-4 grid gap-4 sm:grid-cols-3">
           <div><label htmlFor="commission_percent" className="field-label">Commission (%)</label><input id="commission_percent" name="commission_percent" defaultValue={cfg.commission} className="input tabular" /></div>
           <div><label htmlFor="hold_days" className="field-label">Délai de sécurité (jours)</label><input id="hold_days" name="hold_days" type="number" min={0} max={60} defaultValue={cfg.holdDays} className="input tabular" /></div>
-          <div><label htmlFor="min_withdrawal" className="field-label">Retrait minimum (FCFA)</label><input id="min_withdrawal" name="min_withdrawal" type="number" min={500} defaultValue={cfg.minWithdrawal} className="input tabular" /></div>
+          <div><label htmlFor="min_withdrawal" className="field-label">Retrait minimum (FCFA)</label><input id="min_withdrawal" name="min_withdrawal" type="number" min={3000} defaultValue={cfg.minWithdrawal} className="input tabular" /></div>
+          <div><label htmlFor="ambassador_percent" className="field-label">Commission ambassadeurs par défaut (%)</label><input id="ambassador_percent" name="ambassador_percent" type="number" min={0} max={50} defaultValue={ambCfg.defaultPercent} className="input tabular" /></div>
+          <div><label htmlFor="download_limit" className="field-label">Téléchargements par achat (0 = illimité)</label><input id="download_limit" name="download_limit" type="number" min={0} max={100} defaultValue={dlLimit} className="input tabular" /></div>
           <div><label htmlFor="pro_price" className="field-label">Offre Pro (FCFA / mois)</label><input id="pro_price" name="pro_price" type="number" min={0} defaultValue={pro.price} className="input tabular" /></div>
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" name="enabled" defaultChecked={cfg.enabled} className="h-4 w-4 accent-violet" />Accepter de nouvelles demandes de boutique</label>
           <div className="sm:col-span-3"><Submit className="btn-primary">Enregistrer</Submit></div>

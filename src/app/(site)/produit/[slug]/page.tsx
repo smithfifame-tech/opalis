@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone, Sparkles, MessageCircle } from 'lucide-react';
+import { BadgeCheck, BookOpen, Check, Clock, FileText, Globe, Infinity as InfinityIcon, Layers, Lock, PlayCircle, ShieldCheck, Smartphone, Sparkles, MessageCircle, Gift } from 'lucide-react';
 import { Breadcrumb, Price, Rating, SectionHeading } from '@/components/ui/Basics';
 import { Accordion, Tabs } from '@/components/ui/Interactive';
 import { ProductGallery } from '@/components/product/ProductGallery';
@@ -10,11 +10,15 @@ import { AddToCartButton, BuyNowButton } from '@/components/cart/CartButtons';
 import { getProductBySlug, getReviews, getSimilar } from '@/lib/catalog';
 import { formatDate, typeLabel, typeLabelPlural } from '@/lib/format';
 import { getCurrentUser } from '@/lib/auth';
+import { store } from '@/lib/store';
 import { hasAccess } from '@/lib/access';
 import { coverSrc } from '@/lib/media';
 import { formatPrice } from '@/lib/format';
 import { FavoriteButton } from '@/components/engage/FavoriteButton';
 import { ShareButton } from '@/components/engage/ShareButton';
+import { ShareLinks } from '@/components/share/ShareLinks';
+import { WhatsAppIcon } from '@/components/share/WhatsAppIcon';
+import { ambassadorConfig, ambassadorLink, getAmbassador, rateFor } from '@/lib/ambassadors';
 import { PreviewButton } from '@/components/engage/PreviewButton';
 import { RecentlyViewed, TrackView } from '@/components/engage/Recent';
 import { ScrollProgress } from '@/components/motion/Effects';
@@ -29,7 +33,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
-  const [reviews, similar, user] = await Promise.all([getReviews(p.id), getSimilar(p), getCurrentUser()]);
+  const [reviews, similar, user, seller, ambCfg] = await Promise.all([getReviews(p.id), getSimilar(p), getCurrentUser(), p.seller_id ? store().get('sellers', p.seller_id) : null, ambassadorConfig()]);
+  const ambassador = user ? await getAmbassador(user.id) : null;
+  const ambRate = rateFor(seller, ambCfg.defaultPercent);
+  const ambGain = seller && user && seller.user_id === user.id ? 0 : Math.round((p.finalPrice * ambRate) / 100);
+  const waNumber = seller?.whatsapp?.replace(/[^\d]/g, '') || null;
   const owned = await hasAccess(user, p.id) && p.type !== 'service';
   const reader = p.type === 'course' ? `/lecteur/video/${p.id}` : `/lecteur/ebook/${p.id}`;
   const specs = [
@@ -109,8 +117,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <ShareButton title={p.title} path={`/produit/${p.slug}`} price={formatPrice(p.finalPrice)} />
-            <FavoriteButton product={saved} className="border border-neutral-200" />
+            <div className="flex items-center gap-2">
+              {waNumber && <a href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Bonjour, j’ai une question sur « ${p.title} » (OPALIS).`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-[#25D366] text-white hover:bg-[#1ebe5a]"><WhatsAppIcon size={15} />Le vendeur sur WhatsApp</a>}
+              <FavoriteButton product={saved} className="border border-neutral-200" />
+            </div>
           </div>
+
+          {ambGain > 0 && (
+            <div className="mt-5 rounded-xl bg-[#F4F0FC] p-5">
+              <p className="flex items-center gap-2 font-semibold text-violet-deep"><Gift size={17} />Gagnez {formatPrice(ambGain)} en recommandant ce produit</p>
+              {ambassador
+                ? <div className="mt-3"><ShareLinks compact url={ambassadorLink(ambassador.code, `/produit/${p.slug}`)} text={`Je te recommande « ${p.title} » sur OPALIS :`} /></div>
+                : <p className="mt-1 text-sm text-neutral-600">Devenez ambassadeur gratuitement : partagez votre lien et touchez {ambRate} % de chaque vente. <Link href="/compte/ambassadeur" className="font-medium text-violet underline">Obtenir mon lien</Link></p>}
+            </div>
+          )}
 
           <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200">
             {specs.map(([I, k, v]) => (
