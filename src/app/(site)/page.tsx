@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  ArrowRight, BadgeCheck, BarChart3, BookOpen, Check, Clock, CreditCard, ExternalLink, Palette, PlayCircle, Smartphone, Globe2, Link2, Lock, Megaphone, MessageCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
+  ArrowRight, BadgeCheck, BarChart3, BookOpen, Check, Clock, CreditCard, ExternalLink, Palette, Smartphone, Globe2, Link2, Lock, Megaphone, MessageCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
 } from 'lucide-react';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -24,13 +24,9 @@ import { coverSrc } from '@/lib/media';
 export const dynamic = 'force-dynamic';
 
 /* Atouts du site affichés dans le bandeau défilant sous la bannière */
-const FEATURES_A: [typeof Store, string][] = [
+const FEATURES: [typeof Store, string][] = [
   [Palette, 'Design'], [Megaphone, 'Marketing digital'], [ShoppingBag, 'E-commerce'], [CreditCard, 'Paiement SaaSPay'],
-  [Smartphone, 'Mobile Money'], [BookOpen, 'Ebooks'], [PlayCircle, 'Formations vidéo'],
-];
-const FEATURES_B: [typeof Store, string][] = [
-  [Store, 'Site de vente gratuit'], [Rocket, 'Boost de pages sociales'], [MessageCircle, 'Messagerie clients'], [Sparkles, 'Assistant IA'],
-  [BadgeCheck, 'Vendeurs vérifiés'], [Zap, 'Livraison instantanée'], [Wallet, 'Portefeuille vendeur'],
+  [Smartphone, 'Mobile Money'], [BookOpen, 'Ebooks et formations'], [Store, 'Site de vente gratuit'], [Rocket, 'Boost de pages sociales'], [Sparkles, 'Assistant IA'],
 ];
 
 /* Accueil OPALIS : plateforme marketing et commerce numérique pour les entrepreneurs africains.
@@ -116,19 +112,17 @@ export default async function HomePage() {
       </section>
 
       {/* ───────────────── Bandeau des atouts du site ───────────────── */}
-      <section aria-label="Ce que propose OPALIS" className="opl-marquee-wrap relative overflow-hidden border-y border-white/10 bg-[linear-gradient(90deg,#150729,#24104a_50%,#150729)] py-7">
+      <section aria-label="Ce que propose OPALIS" className="opl-marquee-wrap relative overflow-hidden border-y border-white/10 bg-[linear-gradient(90deg,#150729,#24104a_50%,#150729)] py-8">
         <div className="[mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-        {[FEATURES_A, FEATURES_B].map((row, r) => (
-          <div key={r} className={`flex w-max ${r ? 'opl-marquee-rev mt-4' : 'opl-marquee'}`}>
-            {[...row, ...row].map(([Icon, label], i) => (
-              <span key={`${label}-${i}`} aria-hidden={i >= row.length || undefined} className="mr-10 flex shrink-0 items-center gap-4">
-                <span className={`grid h-11 w-11 place-items-center rounded-full ${r ? 'bg-white text-[#351269]' : 'bg-gradient-to-br from-violet-300 to-violet text-white'} shadow-[0_10px_30px_-10px_rgba(143,98,219,.8)]`}><Icon size={20} /></span>
-                <span className={`font-display whitespace-nowrap text-2xl font-semibold tracking-[-0.02em] md:text-3xl ${r ? 'text-white/55' : 'text-white'}`}>{label}</span>
-                <span aria-hidden className="ml-6 text-violet-300/70">✦</span>
+          <div className="opl-marquee flex w-max">
+            {[...FEATURES, ...FEATURES].map(([Icon, label], i) => (
+              <span key={`${label}-${i}`} aria-hidden={i >= FEATURES.length || undefined} className="mr-12 flex shrink-0 items-center gap-4">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-violet-300 to-violet text-white shadow-[0_10px_30px_-10px_rgba(143,98,219,.9)] ring-1 ring-white/20"><Icon size={21} /></span>
+                <span className="font-display whitespace-nowrap text-2xl font-semibold tracking-[-0.02em] text-white md:text-[32px]">{label}</span>
+                <span aria-hidden className="ml-8 text-lg text-violet-300/60">✦</span>
               </span>
             ))}
           </div>
-        ))}
         </div>
       </section>
 
