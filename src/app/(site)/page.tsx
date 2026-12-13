@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import {
-  ArrowRight, BadgeCheck, BarChart3, Check, Clock, Globe2, Lock, Megaphone, MessageCircle, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
+  ArrowRight, BadgeCheck, BarChart3, Check, Clock, ExternalLink, Globe2, Link2, Lock, Megaphone, MessageCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Store, Wallet, Zap,
 } from 'lucide-react';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Rating } from '@/components/ui/Basics';
 import { Accordion } from '@/components/ui/Interactive';
 import { NewsletterForm } from '@/components/home/Newsletter';
+import { Reveal } from '@/components/home/Reveal';
+import { NetworkLogo } from '@/components/social/NetworkLogo';
+import { NETWORKS, networkInfo } from '@/lib/social';
+import { sponsoredSocialPages } from '@/lib/social-pages';
+import { boostConfig } from '@/lib/boosts';
 import { getFaqs, getTestimonials, productsWhere, typeCounts } from '@/lib/catalog';
 import { marketplaceConfig } from '@/lib/marketplace';
 import { listShops } from '@/lib/shops';
@@ -22,13 +27,13 @@ export const dynamic = 'force-dynamic';
    Règle de contenu : n'annoncer comme disponible que ce qui fonctionne réellement ;
    ce qui est en cours d'intégration est marqué « En préparation ». */
 
-const NETWORKS = ['Facebook', 'Instagram', 'TikTok', 'YouTube', 'Google', 'LinkedIn', 'X', 'Snapchat', 'Pinterest'];
-
 export default async function HomePage() {
-  const [newest, testimonials, faqs, counts, shops, market, pro, reviewsRes] = await Promise.all([
-    productsWhere({}, 4, 'created_at'), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), listShops(50), marketplaceConfig(), proConfig(),
+  const [newest, testimonials, faqs, counts, shops, market, pro, reviewsRes, sponsored, boost] = await Promise.all([
+    productsWhere({ type: 'ebook' }, 8, 'created_at'), getTestimonials(), getFaqs(['general', 'payment']), typeCounts(), listShops(50), marketplaceConfig(), proConfig(),
     store().list('reviews', { eq: { status: 'published', verified: true }, order: { column: 'created_at', ascending: false }, limit: 6 }),
+    sponsoredSocialPages(6).catch(() => []), boostConfig(),
   ]);
+  const boostFrom = boost.packages.length ? Math.min(...boost.packages.map((p) => p.price)) : null;
   const totalProducts = Object.values(counts).reduce((a, b) => a + b, 0);
   const verifiedReviews = reviewsRes.rows.filter((r) => r.body.trim().length > 20);
   const sample = newest[0] ?? null;
@@ -37,7 +42,7 @@ export default async function HomePage() {
   const services: { icon: typeof Store; title: string; text: string; image: string; href: string; status: 'live' | 'soon' }[] = [
     { icon: ShoppingBag, title: 'Place de marché numérique', text: 'Ebooks, formations vidéo, modèles et prestations, achetés en Mobile Money et ouverts aussitôt.', image: PHOTOS.learner.src, href: '/boutique', status: 'live' },
     { icon: Store, title: 'Votre site de vente gratuit', text: 'Chaque vendeur certifié reçoit un site à son nom : logo, couleurs, produits, messagerie clients.', image: PHOTOS.team3.src, href: '/devenir-vendeur', status: 'live' },
-    { icon: Megaphone, title: 'Publicité multiréseaux', text: 'Une campagne, plusieurs réseaux sociaux, un budget par réseau et un suivi au même endroit.', image: PHOTOS.team.src, href: '#reseaux', status: 'soon' },
+    { icon: Megaphone, title: 'Boost de vos pages sociales', text: 'Collez le lien de votre page Facebook, Instagram, TikTok ou YouTube et faites-la découvrir aux visiteurs d’OPALIS.', image: PHOTOS.team.src, href: '#reseaux', status: 'live' },
     { icon: Wallet, title: 'Portefeuille Mobile Money', text: 'Vos gains de ventes dans un portefeuille, avec retrait vers votre numéro Mobile Money.', image: PHOTOS.headphones.src, href: '/devenir-vendeur', status: 'live' },
   ];
 
@@ -56,25 +61,58 @@ export default async function HomePage() {
         </video>
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0A3C] via-[#1E0A3C]/70 to-[#1E0A3C]/20 md:bg-gradient-to-r md:from-[#1E0A3C] md:via-[#1E0A3C]/75 md:to-transparent" />
 
-        <div className="container pb-14 pt-32 md:py-28">
+        <div className="container grid items-center gap-14 pb-14 pt-32 md:py-28 lg:grid-cols-[1.3fr_0.7fr]">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm text-white/85 backdrop-blur"><Globe2 size={15} />Pour les entrepreneurs d’Afrique</p>
+            <p className="opl-rise inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm text-white/85 ring-1 ring-white/15 backdrop-blur"><Globe2 size={15} />Pour les entrepreneurs d’Afrique</p>
             <h1 className="font-display mt-6 text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] text-white sm:text-6xl lg:text-[80px]">
-              Vendez, faites-vous connaître, encaissez.
+              <span className="opl-rise block" style={{ animationDelay: '120ms' }}>Vendez,</span>
+              <span className="opl-rise block" style={{ animationDelay: '240ms' }}>faites-vous connaître,</span>
+              <span className="opl-rise block" style={{ animationDelay: '360ms' }}>encaissez.</span>
             </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/80 md:text-xl">
-              OPALIS réunit en une seule plateforme la vente de produits numériques, votre site de vente gratuit et les paiements Mobile Money. La publicité sur les réseaux sociaux arrive bientôt.
+            <p className="opl-rise mt-7 max-w-xl text-lg leading-relaxed text-white/80 md:text-xl" style={{ animationDelay: '500ms' }}>
+              Vos produits numériques, votre site de vente gratuit, vos pages Facebook, Instagram ou TikTok mises en avant et vos paiements Mobile Money, sur une seule plateforme.
             </p>
-            <div className="mt-10 flex flex-wrap gap-3">
+            <div className="opl-rise mt-10 flex flex-wrap gap-3" style={{ animationDelay: '620ms' }}>
               <Link href="/connexion?mode=inscription" className="btn btn-lg bg-white text-ink hover:bg-violet-50">Commencer maintenant <ArrowRight size={18} /></Link>
               <a href="#services" className="btn btn-lg border border-white/35 text-white backdrop-blur hover:bg-white/10">Découvrir nos services</a>
             </div>
-            <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/75">
+            <ul className="opl-fade mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/75" style={{ animationDelay: '900ms' }}>
               <li className="flex items-center gap-2"><Lock size={15} className="text-violet-200" />Paiements vérifiés par SaaSPay</li>
               <li className="flex items-center gap-2"><BadgeCheck size={15} className="text-violet-200" />Vendeurs à l’identité vérifiée</li>
               <li className="flex items-center gap-2"><Zap size={15} className="text-violet-200" />{totalProducts} produits disponibles</li>
             </ul>
           </div>
+
+          {/* Aperçu illustratif du boost de pages */}
+          <div aria-hidden className="opl-fade relative hidden lg:block" style={{ animationDelay: '800ms' }}>
+            <div className="opl-float rounded-[28px] bg-white/10 p-5 shadow-[0_40px_90px_-30px_rgba(0,0,0,.7)] ring-1 ring-white/20 backdrop-blur-xl">
+              <p className="flex items-center gap-2 px-1 text-sm font-medium text-white/80"><Rocket size={15} className="text-violet-200" />Pages à découvrir</p>
+              <ul className="mt-4 space-y-2.5">
+                {(['facebook', 'instagram', 'tiktok', 'youtube'] as const).map((k) => (
+                  <li key={k} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-ink">
+                    <NetworkLogo network={k} size={40} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">Votre {networkInfo(k)!.what.toLowerCase()}</span><span className="block text-xs text-neutral-500">Mise en avant sur OPALIS</span></span>
+                    <span className="rounded-full bg-[#1E0A3C] px-3 py-1 text-xs font-medium text-white">Suivre</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="opl-float absolute -bottom-10 -left-12 rounded-2xl bg-white px-5 py-4 text-ink shadow-[0_30px_60px_-20px_rgba(0,0,0,.6)]" style={{ animationDelay: '-3s' }}>
+              <p className="text-xs text-neutral-500">Vente confirmée · Mobile Money</p>
+              <p className="font-display mt-0.5 text-2xl font-semibold">+ {formatPrice(sample?.finalPrice ?? 4900)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── Bandeau des réseaux ───────────────── */}
+      <section aria-label="Réseaux sociaux pris en charge" className="opl-marquee-wrap overflow-hidden bg-[#150729] py-5">
+        <div className="opl-marquee flex w-max">
+          {[...NETWORKS, ...NETWORKS].map((n, i) => (
+            <span key={`${n.key}-${i}`} aria-hidden={i >= NETWORKS.length || undefined} className="mr-4 flex shrink-0 items-center gap-3 rounded-full bg-white/[0.06] py-2 pl-2 pr-5 text-white/85 ring-1 ring-white/10">
+              <NetworkLogo network={n.key} size={34} rounded="rounded-full" /><span className="text-sm font-medium">{n.name}</span>
+            </span>
+          ))}
         </div>
       </section>
 
@@ -86,10 +124,11 @@ export default async function HomePage() {
             <p className="mt-4 text-lg text-neutral-600">Quatre services qui fonctionnent ensemble, avec un seul compte.</p>
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-2">
-            {services.map((s) => {
+            {services.map((s, k) => {
               const Icon = s.icon;
               return (
-                <Link key={s.title} href={s.href} className="group relative isolate flex min-h-[320px] flex-col justify-end overflow-hidden rounded-2xl p-7 text-white md:p-9">
+                <Reveal key={s.title} delay={(k % 2) * 120}>
+                <Link href={s.href} className="group relative isolate flex min-h-[320px] flex-col justify-end overflow-hidden rounded-2xl p-7 text-white transition-shadow duration-500 hover:shadow-[0_30px_60px_-25px_rgba(53,18,105,.8)] md:p-9">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.image} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0A3C] via-[#1E0A3C]/70 to-[#1E0A3C]/10" />
@@ -97,30 +136,70 @@ export default async function HomePage() {
                   <Icon size={26} className="text-violet-200" />
                   <h3 className="font-display mt-4 text-2xl font-semibold text-white md:text-3xl">{s.title}</h3>
                   <p className="mt-2 max-w-md text-white/75">{s.text}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-white/90 transition-transform duration-300 group-hover:translate-x-1">En savoir plus <ArrowRight size={16} /></span>
                 </Link>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ───────────────── Réseaux sociaux ───────────────── */}
-      <section id="reseaux" className="scroll-mt-20 bg-[#1E0A3C] py-20 text-white md:py-28">
-        <div className="container grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
-          <div>
-            <h2 className="font-display text-4xl font-semibold tracking-[-0.03em] text-white md:text-5xl">Une campagne, neuf réseaux sociaux.</h2>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">Préparez une publicité une seule fois, choisissez les réseaux, répartissez votre budget et suivez les résultats au même endroit. Les campagnes passeront par les outils officiels de chaque réseau, avec vos propres comptes publicitaires.</p>
-            <p className="mt-6 flex gap-3 rounded-xl bg-white/5 p-4 text-sm text-white/75 ring-1 ring-white/10"><Clock size={18} className="mt-0.5 shrink-0 text-violet-200" />En préparation : chaque réseau sera ouvert dès que son intégration officielle est validée. Aucune campagne n’est lancée tant que le réseau ne l’a pas acceptée.</p>
-          </div>
-          <ul className="grid grid-cols-3 gap-3">
-            {NETWORKS.map((n) => (
-              <li key={n} className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
-                <span className="font-display grid h-12 w-12 place-items-center rounded-full bg-white text-xl font-semibold text-[#1E0A3C]">{n.slice(0, 1)}</span>
-                <span className="text-sm font-medium text-white/85">{n}</span>
-              </li>
-            ))}
-          </ul>
+      {/* ───────────────── Boost des pages sociales ───────────────── */}
+      <section id="reseaux" className="relative isolate scroll-mt-20 overflow-hidden bg-[#1E0A3C] py-20 text-white md:py-28">
+        <div aria-hidden className="absolute -right-40 top-10 -z-10 h-[520px] w-[520px] rounded-full bg-violet opacity-40 blur-[120px]" />
+        <div className="container grid items-center gap-16 lg:grid-cols-[1fr_1fr]">
+          <Reveal>
+            <h2 className="font-display text-4xl font-semibold tracking-[-0.03em] text-white md:text-5xl">Votre page sur les réseaux, vue sur OPALIS.</h2>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">Collez simplement le lien public de votre page. Pas de mot de passe, pas d’accès développeur : un boost la place devant les acheteurs et les créateurs qui visitent OPALIS.</p>
+            <ol className="mt-10 space-y-6">
+              {[
+                [Link2, 'Collez le lien de votre page', 'L’adresse telle qu’elle s’affiche dans votre navigateur ou votre application.'],
+                [Clock, 'Choisissez la durée', boostFrom !== null ? `${boost.packages.map((p) => p.days).join(', ')} jours, à partir de ${formatPrice(boostFrom)}, payés en Mobile Money.` : 'Choisissez la période de mise en avant qui vous convient.'],
+                [Rocket, 'Gagnez des abonnés', 'Votre page apparaît dans « Pages à découvrir » et sur l’accueil, avec un bouton pour vous suivre.'],
+              ].map(([I, t, d], k) => {
+                const Icon = I as typeof Rocket;
+                return (
+                  <li key={t as string} className="flex gap-4">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/15"><Icon size={19} className="text-violet-200" /></span>
+                    <div><p className="font-semibold text-white"><span className="mr-2 text-white/40">{k + 1}.</span>{t as string}</p><p className="mt-1 text-white/65">{d as string}</p></div>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Link href="/compte/reseaux" className="btn btn-lg bg-white text-ink hover:bg-violet-50"><Rocket size={18} />Booster ma page</Link>
+              <Link href="/reseaux" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">Pages à découvrir</Link>
+            </div>
+            <p className="mt-6 max-w-xl text-sm text-white/50">Le boost vous rend visible sur OPALIS. Ce n’est pas une publicité diffusée à l’intérieur des réseaux sociaux.</p>
+          </Reveal>
+
+          <Reveal delay={150}>
+            <ul className="grid grid-cols-3 gap-3 sm:gap-4">
+              {NETWORKS.map((n, k) => (
+                <li key={n.key} className="group flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl bg-white/[0.05] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:bg-white/[0.1]">
+                  <span className="opl-float" style={{ animationDelay: `${-k * 0.7}s` }}><NetworkLogo network={n.key} size={58} rounded="rounded-2xl" className="shadow-[0_18px_40px_-14px_rgba(0,0,0,.7)] transition duration-300 group-hover:scale-110" /></span>
+                  <span className="text-sm font-medium text-white/85">{n.name}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </div>
+
+        {sponsored.length > 0 && (
+          <div className="container mt-20">
+            <div className="flex items-end justify-between gap-4"><h3 className="font-display text-2xl font-semibold text-white">En ce moment sur OPALIS</h3><Link href="/reseaux" className="text-sm text-white/70 hover:text-white">Tout voir</Link></div>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sponsored.map((p) => (
+                <li key={p.id} className="flex items-center gap-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
+                  <NetworkLogo network={p.network} size={46} />
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-white">{p.ownerName}</span><span className="block truncate text-sm text-white/60">{p.handle} sur {networkInfo(p.network)?.name}</span></span>
+                  <a href={p.url} target="_blank" rel="noopener noreferrer nofollow sponsored" className="btn btn-sm bg-white text-ink hover:bg-violet-50"><ExternalLink size={14} />Suivre</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* ───────────────── Place de marché ───────────────── */}
@@ -128,10 +207,10 @@ export default async function HomePage() {
         <section className="bg-white py-20 md:py-28">
           <div className="container">
             <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div><h2 className="font-display text-4xl font-semibold tracking-[-0.03em] md:text-5xl">Nouveautés de la place de marché</h2><p className="mt-3 text-neutral-600">{totalProducts} produits numériques vendus par {Math.max(shops.length, 1)} {shops.length > 1 ? 'créateurs certifiés' : 'créateur certifié'}.</p></div>
-              <Link href="/boutique" className="btn-outline">Tout le catalogue</Link>
+              <div><h2 className="font-display text-4xl font-semibold tracking-[-0.03em] md:text-5xl">Ebooks à lire dès aujourd’hui</h2><p className="mt-3 text-neutral-600">{totalProducts} produits numériques vendus par {Math.max(shops.length, 1)} {shops.length > 1 ? 'créateurs certifiés' : 'créateur certifié'}, ouverts dès le paiement confirmé.</p></div>
+              <div className="flex gap-2"><Link href="/boutique?type=ebook" className="btn-outline">Tous les ebooks</Link><Link href="/boutique" className="btn-ghost">Tout le catalogue</Link></div>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">{newest.map((p) => <ProductCard key={p.id} p={p} hideFavorite />)}</div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">{newest.map((p, k) => <Reveal key={p.id} delay={(k % 4) * 90}><ProductCard p={p} hideFavorite /></Reveal>)}</div>
           </div>
         </section>
       )}
@@ -149,7 +228,7 @@ export default async function HomePage() {
               <p className="mt-2 text-neutral-600">Pour vendre et gérer votre activité.</p>
               <p className="font-display mt-8 text-5xl font-semibold">0 FCFA</p>
               <ul className="mt-8 flex-1 space-y-3 text-[15px]">
-                {['Compte et tableau de bord', 'Site de vente gratuit à votre nom', 'Vente de produits numériques', 'Messagerie avec vos clients', 'Portefeuille et retraits Mobile Money', 'Statistiques de base'].map((f) => <li key={f} className="flex gap-3"><Check size={18} className="mt-0.5 shrink-0 text-violet" />{f}</li>)}
+                {['Compte et tableau de bord', 'Site de vente gratuit à votre nom', 'Boost de vos pages sociales sur OPALIS', 'Vente de produits numériques', 'Messagerie avec vos clients', 'Portefeuille et retraits Mobile Money', 'Statistiques de base'].map((f) => <li key={f} className="flex gap-3"><Check size={18} className="mt-0.5 shrink-0 text-violet" />{f}</li>)}
               </ul>
               <Link href="/connexion?mode=inscription" className="btn-outline btn-lg mt-10 w-full">Créer mon compte</Link>
             </div>
@@ -167,7 +246,7 @@ export default async function HomePage() {
               </div>
               <ul className="relative mt-8 flex-1 space-y-3 text-[15px]">
                 {['Tout ce qui est inclus dans l’offre Gratuite', 'Assistant IA : création de votre site', 'Fiches produits rédigées par l’IA', 'Réponses aux clients suggérées par l’IA'].map((f) => <li key={f} className="flex gap-3"><Check size={18} className="mt-0.5 shrink-0 text-violet-200" />{f}</li>)}
-                {['Campagnes publicitaires multiréseaux', 'Statistiques avancées et rapports PDF', 'Gestion d’équipe'].map((f) => <li key={f} className="flex gap-3 text-white/60"><Clock size={18} className="mt-0.5 shrink-0" />{f} <span className="text-xs">(bientôt)</span></li>)}
+                {['Statistiques avancées et rapports PDF', 'Gestion d’équipe'].map((f) => <li key={f} className="flex gap-3 text-white/60"><Clock size={18} className="mt-0.5 shrink-0" />{f} <span className="text-xs">(bientôt)</span></li>)}
               </ul>
               <Link href="/vendeur/pro" className="btn btn-lg relative mt-10 w-full bg-white text-ink hover:bg-violet-50">Passer à Pro</Link>
             </div>

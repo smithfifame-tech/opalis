@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const now = new Date();
-  const pages = ['', '/boutique', '/formations', '/services', '/vendeurs', '/devenir-vendeur', '/a-propos', '/contact'].map((p, i) => ({
+  const pages = ['', '/boutique', '/formations', '/services', '/vendeurs', '/reseaux', '/devenir-vendeur', '/a-propos', '/contact'].map((p, i) => ({
     url: `${base}${p}`, lastModified: now, changeFrequency: (i < 5 ? 'daily' : 'monthly') as 'daily' | 'monthly', priority: i === 0 ? 1 : i < 5 ? 0.8 : 0.5,
   }));
   try {

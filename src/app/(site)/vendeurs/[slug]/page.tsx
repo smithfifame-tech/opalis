@@ -13,6 +13,9 @@ import { store } from '@/lib/store';
 import { formatDate } from '@/lib/format';
 import { autoBannerSrc, shopBannerSrc } from '@/lib/media';
 import { siteUrl } from '@/lib/settings';
+import { sellerPages } from '@/lib/social-pages';
+import { NetworkLogo } from '@/components/social/NetworkLogo';
+import { networkInfo } from '@/lib/social';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +32,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
   const seller = await getSellerBySlug((await params).slug);
   if (!seller || seller.status !== 'approved') notFound();
   const { rows } = await store().list('products', { eq: { seller_id: seller.id, status: 'published' }, order: { column: 'sales_count', ascending: false } });
-  const products = await decorate(rows);
+  const [products, socials] = await Promise.all([decorate(rows), sellerPages(seller.id, seller.user_id).catch(() => [])]);
   const banner = shopBannerSrc(seller);
   const sales = rows.reduce((t, p) => t + p.sales_count, 0);
   const rated = rows.filter((p) => p.reviews_count > 0);
@@ -60,7 +63,9 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             {seller.approved_at && <span>Vendeur depuis {formatDate(seller.approved_at)}</span>}
             <Link href={`/s/${seller.slug}`} className="btn-white btn-sm"><Globe size={15} />Visiter son site</Link>
             <Link href={`/compte/messages/nouveau?vendeur=${encodeURIComponent(seller.slug)}`} className="btn btn-sm border border-white/30 text-white hover:bg-white/10"><MessageCircle size={15} />Contacter le vendeur</Link>
-            {seller.facebook_page_url && <FollowOnFacebook url={seller.facebook_page_url} className="btn btn-sm border border-white/30 text-white hover:bg-white/10" />}
+            {socials.length > 0
+              ? <span className="flex items-center gap-1.5">{socials.map((p) => <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer nofollow" title={`${networkInfo(p.network)?.name} — ${p.handle}`} className="transition hover:-translate-y-0.5"><NetworkLogo network={p.network} size={34} rounded="rounded-full" /></a>)}</span>
+              : seller.facebook_page_url && <FollowOnFacebook url={seller.facebook_page_url} className="btn btn-sm border border-white/30 text-white hover:bg-white/10" />}
             <span className="[&_a]:!bg-white [&_a]:!text-ink [&_button]:!border-white/30 [&_button]:!text-white"><ShareButton title={`Boutique ${seller.shop_name}`} path={`/vendeurs/${seller.slug}`} price={`${rows.length} produits`} /></span>
           </div>
         </div>

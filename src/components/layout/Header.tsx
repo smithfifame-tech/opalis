@@ -20,7 +20,7 @@ const NAV = [
   { label: 'Formations', href: '/formations' },
   { label: 'Services', href: '/services' },
   { label: 'Vendeurs', href: '/vendeurs' },
-  { label: 'À propos', href: '/a-propos' },
+  { label: 'Réseaux', href: '/reseaux' },
 ];
 const MEGA = [
   { icon: BookOpen, label: 'Ebooks', desc: 'Guides PDF à lire partout', href: '/boutique?type=ebook' },

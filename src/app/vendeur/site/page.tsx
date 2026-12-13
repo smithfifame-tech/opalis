@@ -33,7 +33,7 @@ export default async function SellerSitePage() {
           <p className="text-sm font-medium">Adresse de votre site</p>
           <p className="mb-3 text-xs text-neutral-500">Partagez-la sur WhatsApp, Facebook et dans votre bio Instagram ou TikTok.</p>
           <CopyField value={url} />
-          <p className="mt-4 text-sm text-neutral-600">Logo et photo de couverture : <Link href="/vendeur/boutique" className="font-medium text-violet underline">Ma boutique</Link>. Page Facebook : <Link href="/vendeur/facebook" className="font-medium text-violet underline">Page Facebook</Link>.</p>
+          <p className="mt-4 text-sm text-neutral-600">Logo et photo de couverture : <Link href="/vendeur/boutique" className="font-medium text-violet underline">Ma boutique</Link>. Réseaux sociaux : <Link href="/vendeur/reseaux" className="font-medium text-violet underline">Mes réseaux sociaux</Link>.</p>
         </section>
         <section className={`card p-6 ${pro ? '' : 'bg-violet-50/40'}`}>
           <p className="flex items-center gap-2 font-semibold"><Sparkles size={17} className="text-violet" />Créer mon site avec l’IA {pro ? '' : <span className="badge-violet">Pro</span>}</p>

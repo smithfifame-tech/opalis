@@ -81,7 +81,7 @@ export async function sendGiftEmail(order: Order, codes: { code: string; title: 
 
 export async function sendPaymentFailedEmail(order: Order) {
   const html = await layout('Paiement non abouti', `<p>Bonjour ${esc(order.name)},</p><p>Le paiement de la commande <strong>${order.number}</strong> n’a pas pu être confirmé. Aucun montant n’a été prélevé par notre plateforme. Vous pouvez réessayer à tout moment.</p>`,
-    { label: 'Réessayer le paiement', href: order.kind === 'boost' ? `${siteUrl()}/vendeur/boosts` : order.kind === 'pro' ? `${siteUrl()}/vendeur/pro` : `${siteUrl()}/confirmation?commande=${order.number}&t=${order.access_token}` });
+    { label: 'Réessayer le paiement', href: order.kind === 'boost' && order.number.startsWith('OPL-R') ? `${siteUrl()}/compte/reseaux` : order.kind === 'boost' ? `${siteUrl()}/vendeur/boosts` : order.kind === 'pro' ? `${siteUrl()}/vendeur/pro` : `${siteUrl()}/confirmation?commande=${order.number}&t=${order.access_token}` });
   return sendEmail(order.email, `Paiement non abouti — commande ${order.number}`, html, 'payment_failed');
 }
 

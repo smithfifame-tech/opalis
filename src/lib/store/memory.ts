@@ -12,7 +12,7 @@ const g = globalThis as unknown as { __opalisMemoryDb?: DB };
 function db(): DB {
   if (!g.__opalisMemoryDb) g.__opalisMemoryDb = buildSeed() as DB;
   // Tables ajoutées après coup : toujours présentes, même dans une base mémoire déjà créée
-  for (const t of ['conversations', 'conversation_messages', 'site_issues', 'monitor_runs', 'seller_subscriptions'] as const) g.__opalisMemoryDb[t] ??= [] as never;
+  for (const t of ['conversations', 'conversation_messages', 'site_issues', 'monitor_runs', 'seller_subscriptions', 'social_pages'] as const) g.__opalisMemoryDb[t] ??= [] as never;
   return g.__opalisMemoryDb;
 }
 
@@ -92,7 +92,7 @@ const UNIQUE: Partial<Record<TableName, string[][]>> = {
   users: [['email']], products: [['slug']], categories: [['slug']], coupons: [['code']], affiliates: [['code']],
   access_codes: [['code']], entitlements: [['user_id', 'product_id']], progress: [['user_id', 'product_id']],
   newsletter: [['email']], orders: [['number']], payment_transactions: [['public_id']], webhook_events: [['provider', 'event_id']],
-  site_issues: [['fingerprint']],
+  site_issues: [['fingerprint']], social_pages: [['user_id', 'network']],
 };
 function assertUnique(table: TableName, row: Record<string, unknown>) {
   for (const cols of UNIQUE[table] ?? []) {

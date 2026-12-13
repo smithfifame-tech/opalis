@@ -21,7 +21,7 @@ export default async function SellerLayout({ children }: { children: React.React
     { href: '/vendeur/site', label: 'Mon site', icon: 'Globe' },
     { href: '/vendeur/pro', label: seller.plan === 'pro' && seller.pro_until && new Date(seller.pro_until) > new Date() ? 'Assistant IA (Pro)' : 'Offre Pro (IA)', icon: 'Sparkles' },
     { href: '/vendeur/messages', label: 'Messages clients', icon: 'MessageCircle', badge: unreadMessages },
-    { href: '/vendeur/facebook', label: 'Page Facebook', icon: 'Megaphone' },
+    { href: '/vendeur/reseaux', label: 'Mes réseaux sociaux', icon: 'Megaphone' },
     { href: '/vendeur/boosts', label: 'Booster mes ventes', icon: 'Rocket' },
     { href: '/vendeur/ventes', label: 'Ventes', icon: 'BarChart3' },
     { href: '/vendeur/portefeuille', label: 'Portefeuille', icon: 'Wallet' },

@@ -74,11 +74,16 @@ export interface SellerLedgerEntry {
   order_id: string | null; order_item_id: string | null; withdrawal_id: string | null; available_at: string; note: string | null; created_at: string;
 }
 export interface Boost {
-  /** 'product' : produit à la une · 'facebook' : page Facebook du vendeur à la une */
-  target?: 'product' | 'facebook';
+  /** 'product' : produit à la une · 'facebook' : page Facebook du vendeur · 'social' : page d'un réseau social (table social_pages) */
+  target?: 'product' | 'facebook' | 'social'; social_page_id?: string | null; user_id?: string | null;
   id: string; product_id: string | null; seller_id: string | null; days: number; price: number;
   status: 'pending' | 'active' | 'expired' | 'cancelled'; paid_with: 'wallet' | 'mobile_money' | 'admin' | null; order_id: string | null;
   starts_at: string | null; ends_at: string | null; views_at_start: number; sales_at_start: number; created_at: string;
+}
+/** Page ou profil public d'un utilisateur sur un réseau social (seul le lien public est enregistré). */
+export interface SocialPage {
+  id: string; user_id: string; seller_id: string | null; network: string; url: string; handle: string;
+  display_name: string | null; boosted_until: string | null; created_at: string; updated_at: string;
 }
 export interface BoostPackage { days: number; price: number }
 export interface Withdrawal {
@@ -166,6 +171,6 @@ export interface Tables {
   contact_messages: ContactMessage; testimonials: Testimonial; faqs: Faq; settings: SettingsRow; webhook_events: WebhookEvent;
   sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
   conversations: Conversation; conversation_messages: ConversationMessage; site_issues: SiteIssue; monitor_runs: MonitorRun;
-  seller_subscriptions: SellerSubscription;
+  seller_subscriptions: SellerSubscription; social_pages: SocialPage;
 }
 export type TableName = keyof Tables;

@@ -83,6 +83,18 @@ export async function activateBoost(boostId: string, paidWith: Boost['paid_with'
   const b = await s.get('boosts', boostId);
   if (!b) return null;
   if (b.status === 'active' || b.status === 'expired') return b;
+  if (b.target === 'social') {
+    const page = b.social_page_id ? await s.get('social_pages', b.social_page_id) : null;
+    if (!page) return null;
+    const live = page.boosted_until && new Date(page.boosted_until).getTime() > Date.now();
+    const from = live ? new Date(page.boosted_until!) : new Date();
+    const until = new Date(from.getTime() + b.days * 86_400_000).toISOString();
+    const won = await s.update('boosts', { eq: { id: b.id, status: 'pending' } }, { status: 'active', paid_with: paidWith, starts_at: from.toISOString(), ends_at: until });
+    if (!won.length) return s.get('boosts', b.id);
+    await s.update('social_pages', { eq: { id: page.id } }, { boosted_until: until });
+    if (page.network === 'facebook' && page.seller_id) await s.update('sellers', { eq: { id: page.seller_id } }, { facebook_boosted_until: until });
+    return won[0];
+  }
   if (b.target === 'facebook') {
     const seller = b.seller_id ? await s.get('sellers', b.seller_id) : null;
     if (!seller) return null;
@@ -144,6 +156,16 @@ export async function fulfillBoostOrder(order: Order) {
   const b = await activateBoost(order.boost_id, 'mobile_money');
   if (!b) return;
   const p = b.product_id ? await store().get('products', b.product_id) : null;
+  if (b.target === 'social') {
+    const page = b.social_page_id ? await store().get('social_pages', b.social_page_id) : null;
+    const { networkInfo } = await import('./social');
+    const what = page ? `${networkInfo(page.network)?.name ?? 'Votre page'} — ${page.display_name || page.handle}` : 'Votre page';
+    const until = new Date(b.ends_at!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    if (order.user_id) await store().insert('notifications', { user_id: order.user_id, title: 'Boost activé', body: `« ${what} » est mise en avant sur OPALIS jusqu’au ${until}.`, link: '/compte/reseaux', read: false });
+    const { sendSimpleEmail } = await import('./emails');
+    await sendSimpleEmail(order.email, 'Votre page est boostée', 'Votre page est mise en avant', `Paiement reçu (${order.number}). « ${what} » apparaît maintenant dans « Pages à découvrir » sur l’accueil d’OPALIS jusqu’au ${until}.`, 'seller_sale', { label: 'Voir mes réseaux', href: `${siteUrl()}/compte/reseaux` }).catch(() => {});
+    return;
+  }
   const what = b.target === 'facebook' ? 'Votre page Facebook' : p?.title ?? 'Votre produit';
   if (order.user_id) await store().insert('notifications', { user_id: order.user_id, title: 'Boost activé', body: `« ${what} » est à la une jusqu’au ${new Date(b.ends_at!).toLocaleDateString('fr-FR')}.`, link: '/vendeur/boosts', read: false });
   const { sendSimpleEmail } = await import('./emails');
@@ -151,7 +173,7 @@ export async function fulfillBoostOrder(order: Order) {
 }
 
 export const orderReturnPath = (o: Pick<Order, 'kind' | 'number' | 'access_token'>) =>
-  o.kind === 'boost' ? `/vendeur/boosts?commande=${encodeURIComponent(o.number)}` : o.kind === 'pro' ? `/vendeur/pro?commande=${encodeURIComponent(o.number)}` : `/confirmation?commande=${encodeURIComponent(o.number)}&t=${encodeURIComponent(o.access_token)}`;
+  o.kind === 'boost' && o.number.startsWith('OPL-R') ? `/compte/reseaux?commande=${encodeURIComponent(o.number)}` : o.kind === 'boost' ? `/vendeur/boosts?commande=${encodeURIComponent(o.number)}` : o.kind === 'pro' ? `/vendeur/pro?commande=${encodeURIComponent(o.number)}` : `/confirmation?commande=${encodeURIComponent(o.number)}&t=${encodeURIComponent(o.access_token)}`;
 
 /** Boosts d'un vendeur avec leurs résultats (vues et ventes gagnées pendant la période). */
 export async function sellerBoosts(sellerId: string) {

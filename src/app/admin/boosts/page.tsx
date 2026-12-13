@@ -66,9 +66,9 @@ export default async function BoostsAdmin() {
           const s = sellers.find((x) => x.id === b.seller_id);
           const st = status(b);
           return {
-            id: b.id, filter: st, search: `${b.target === 'facebook' ? 'facebook' : p?.title ?? ''} ${s?.shop_name ?? ''}`,
+            id: b.id, filter: st, search: `${b.target === 'facebook' ? 'facebook' : b.target === 'social' ? 'réseau social' : p?.title ?? ''} ${s?.shop_name ?? ''}`,
             cells: [
-              <span key="p" className="block max-w-[260px] truncate font-medium">{b.target === 'facebook' ? `Page Facebook${s?.facebook_page_name ? ` — ${s.facebook_page_name}` : ''}` : p?.title ?? 'Produit retiré'}</span>,
+              <span key="p" className="block max-w-[260px] truncate font-medium">{b.target === 'facebook' ? `Page Facebook${s?.facebook_page_name ? ` — ${s.facebook_page_name}` : ''}` : b.target === 'social' ? 'Page de réseau social' : p?.title ?? 'Produit retiré'}</span>,
               s?.shop_name ?? 'Plateforme', `${b.days} j`,
               <span key="m" className="tabular">{b.paid_with === 'admin' ? 'Offert' : formatPrice(b.price)}<span className="block text-xs text-neutral-500">{b.paid_with === 'wallet' ? 'Solde vendeur' : b.paid_with === 'mobile_money' ? 'Mobile Money' : b.paid_with === 'admin' ? 'Administration' : '—'}</span></span>,
               b.starts_at && b.ends_at ? <span key="d" className="text-sm">{formatDateTime(b.starts_at)}<br />→ {formatDateTime(b.ends_at)}</span> : formatDateTime(b.created_at),

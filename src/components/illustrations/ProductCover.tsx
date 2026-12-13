@@ -1,3 +1,4 @@
+import { autoCoverPhoto } from '@/lib/media';
 /* Couvertures de produits générées en SVG — 16 compositions originales,
    strictement en violet / blanc / noir. Chaque produit a sa propre variante. */
 
@@ -23,11 +24,30 @@ function Pattern({ n, t }: { n: number; t: Theme }) {
   }
 }
 
-const label: Record<string, string> = { ebook: 'EBOOK', course: 'FORMATION', document: 'DOCUMENT', service: 'SERVICE' };
+const label: Record<string, string> = { ebook: 'Ebook', course: 'Formation', document: 'Document', service: 'Service' };
+const UPPER: Record<string, string> = { ebook: 'EBOOK', course: 'FORMATION', document: 'DOCUMENT', service: 'SERVICE' };
 
-export function ProductCover({ variant, title, type, className = '', image }: { variant: number; title: string; type: string; className?: string; image?: string | null }) {
+export function ProductCover({ title, type, className = '', image }: { variant: number; title: string; type: string; className?: string; image?: string | null }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (image) return <img src={image} alt={`Couverture : ${title}`} loading="lazy" decoding="async" className={`aspect-[3/4] bg-violet-50 object-cover ${className}`} />;
+  // Pas de couverture fournie : vraie photo choisie d'après le sujet, avec le titre composé par-dessus
+  return (
+    <span role="img" aria-label={`Couverture : ${title}`} style={{ containerType: 'inline-size' }}
+      className={`relative isolate block aspect-[3/4] overflow-hidden bg-[#1E0A3C] ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={autoCoverPhoto(title, type)} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0A3C] via-[#1E0A3C]/55 to-[#1E0A3C]/5" />
+      <span className="cover-text absolute left-[7%] top-[6%] rounded-full bg-white/90 px-[0.6em] py-[0.25em] text-[clamp(5px,4.2cqw,12px)] font-semibold tracking-wide text-[#351269]">{label[type] ?? 'OPALIS'}</span>
+      <span className="cover-text absolute inset-x-[7%] bottom-[7%] block">
+        <span className="block h-[3px] w-[14%] bg-violet-300" />
+        <span className="font-display mt-[0.4em] line-clamp-3 block text-[clamp(7px,10.5cqw,30px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white">{title}</span>
+      </span>
+    </span>
+  );
+}
+
+/** Ancienne couverture graphique (sans photo), conservée pour les rendus hors ligne. */
+export function ProductCoverGraphic({ variant, title, type, className = '' }: { variant: number; title: string; type: string; className?: string }) {
   const t = THEMES[(variant + Math.floor(variant / 8)) % THEMES.length];
   const words = title.split(' ');
   const lines: string[] = [];
@@ -37,7 +57,7 @@ export function ProductCover({ variant, title, type, className = '', image }: { 
       <rect width="300" height="400" fill={t.bg} />
       <Pattern n={variant} t={t} />
       <rect x="0" y="250" width="300" height="150" fill={t.bg} opacity="0.94" />
-      <text x="24" y="40" fontSize="11" letterSpacing="2.5" fontWeight="600" fill={t.text} opacity="0.8" fontFamily="var(--font-geist-sans), sans-serif">OPALIS · {label[type] ?? ''}</text>
+      <text x="24" y="40" fontSize="11" letterSpacing="2.5" fontWeight="600" fill={t.text} opacity="0.8" fontFamily="var(--font-geist-sans), sans-serif">OPALIS · {UPPER[type] ?? ''}</text>
       {lines.slice(0, 3).map((l, i) => (
         <text key={i} x="24" y={292 + i * 30} fontSize="26" fontWeight="700" letterSpacing="-0.8" fill={t.text} fontFamily="var(--font-geist-sans), sans-serif">{l}</text>
       ))}

@@ -48,4 +48,5 @@ export const PAGE_BG = {
   vendre: u('photo-1594077810908-9ffd89d704ac', 2000, 900),
   panier: u('photo-1563118490-a6fbac646b50', 2000, 900),
   compte: u('photo-1581837565439-ff14b5fa55da', 2000, 900),
+  reseaux: u('photo-1586953208448-b95a79798f07', 2000, 900),
 };
