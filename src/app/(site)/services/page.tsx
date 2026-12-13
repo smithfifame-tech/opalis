@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PAGE_BG } from '@/lib/photos';
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, CalendarCheck, FileSignature, MessagesSquare, PackageCheck, Rocket } from 'lucide-react';
 import { Breadcrumb, Price, SectionHeading } from '@/components/ui/Basics';
@@ -18,7 +19,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   const [services, faqs] = await Promise.all([productsWhere({ type: 'service' }, 20, 'price'), getFaqs('services')]);
   return (
     <>
-      <section className="relative overflow-hidden bg-violet-soft">
+      <section className="relative isolate overflow-hidden bg-violet-soft">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PAGE_BG.services} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/60" />
         <div className="container grid gap-12 py-14 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Services' }]} />

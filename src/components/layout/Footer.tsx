@@ -37,7 +37,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
         </div>
         <div className="mt-16 flex flex-col gap-6 border-t border-white/10 pt-8 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/50">
-            <span>© {new Date().getFullYear()} {settings.store_name} · Conçu et développé par Lionel</span>
+            <span>© {new Date().getFullYear()} {settings.store_name}. Tous droits réservés.</span>
             <Link href="/legal/cgv" className="hover:text-white">Conditions générales</Link>
             <Link href="/legal/confidentialite" className="hover:text-white">Confidentialité</Link>
             <Link href="/legal/cookies" className="hover:text-white">Cookies</Link>

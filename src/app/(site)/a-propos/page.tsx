@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { PageHero } from '@/components/ui/PageHero';
+import { PAGE_BG } from '@/lib/photos';
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
 import { Breadcrumb, SectionHeading } from '@/components/ui/Basics';
@@ -11,8 +13,9 @@ export const metadata: Metadata = { title: 'À propos', description: 'La mission
 export default function AboutPage() {
   return (
     <>
+      <PageHero image={PAGE_BG.apropos} title="À propos d’OPALIS" crumbs={[{ label: 'Accueil', href: '/' }, { label: 'À propos' }]}
+        intro="La plateforme qui aide les créateurs et entrepreneurs africains à vendre, se faire connaître et encaisser en ligne." />
       <section className="container pb-16 pt-10 md:pb-24">
-        <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'À propos' }]} />
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end">
           <h1 className="text-display-xl">Le savoir utile,<br /><span className="text-violet">accessible</span> à tous ceux qui entreprennent.</h1>
           <p className="text-lg leading-relaxed text-neutral-600">OPALIS réunit des ebooks, des formations, des documents et des prestations conçus par des praticiens, pour celles et ceux qui veulent apprendre vite et appliquer tout de suite.</p>

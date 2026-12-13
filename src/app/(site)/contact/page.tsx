@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { PAGE_BG } from '@/lib/photos';
+import { PageHero } from '@/components/ui/PageHero';
 import Link from 'next/link';
 import { Clock, LifeBuoy, Mail, MapPin, Phone } from 'lucide-react';
 import { Breadcrumb } from '@/components/ui/Basics';
@@ -15,13 +17,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const [s, faqs, user, sp] = await Promise.all([getSettings(), getFaqs(['contact', 'payment', 'general']), getCurrentUser(), searchParams]);
   return (
     <>
-      <section className="border-b hairline bg-violet-soft">
-        <div className="container py-12 md:py-16">
-          <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Contact' }]} />
-          <h1 className="mt-6 text-display-lg">Parlons de votre besoin.</h1>
-          <p className="mt-4 max-w-xl text-lg text-neutral-600">Une question sur un produit, un accès, un paiement ou une prestation ? Notre équipe vous répond sous 24 h ouvrées.</p>
-        </div>
-      </section>
+      <PageHero image={PAGE_BG.contact} title="Parlons de votre besoin." crumbs={[{ label: 'Accueil', href: '/' }, { label: 'Contact' }]}
+        intro="Une question sur un produit, un accès, un paiement ou une prestation ? Notre équipe vous répond sous 24 h ouvrées." />
       <section className="container grid gap-12 py-14 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-4">
           {[

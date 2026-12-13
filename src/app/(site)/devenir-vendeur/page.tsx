@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PAGE_BG } from '@/lib/photos';
 import { BadgeCheck, Banknote, Clock, FileCheck2, Percent, Rocket, ShieldCheck, Store, Upload, Wallet } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { getSellerByUser, marketplaceConfig } from '@/lib/marketplace';
@@ -16,7 +17,10 @@ export default async function BecomeSeller() {
   const keep = 100 - cfg.commission;
   return (
     <>
-      <section className="relative overflow-hidden bg-ink text-white">
+      <section className="relative isolate overflow-hidden bg-ink text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PAGE_BG.vendre} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/50" />
         <div aria-hidden className="absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-violet opacity-50 blur-3xl" />
         <div aria-hidden className="absolute inset-0 grid-lines opacity-[0.06]" />
         <div className="container relative grid gap-12 py-20 md:py-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">

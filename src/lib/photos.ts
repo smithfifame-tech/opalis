@@ -28,3 +28,24 @@ export const PHOTOS = {
   team2: { src: u('photo-1573167582108-000d05b2faad', 1200, 800), alt: 'Personnes collaborant autour d’une table', credit: 'Christina @ wocintechchat.com' },
   team3: { src: u('photo-1573165662973-4ab3cf3d3508', 1200, 800), alt: 'Équipe travaillant près d’une fenêtre', credit: 'Christina @ wocintechchat.com' },
 };
+
+/* Vidéo d'accueil — Mixkit, licence gratuite « Mixkit Stock Video Free License » (usage commercial autorisé).
+   Entrepreneuse au téléphone dans un bureau moderne. L'image sert de remplacement sur mobile et si la vidéo ne se charge pas. */
+export const HERO_VIDEO = {
+  src: 'https://assets.mixkit.co/active_storage/video_items/100324/1722991194/100324-video-720.mp4',
+  poster: 'https://assets.mixkit.co/active_storage/video_items/100324/1722991194/100324-video-thumb-720-0.jpg',
+  mobile: u('photo-1573496773780-0e1010b19882', 1000, 1400),
+};
+
+/* Images de fond des en-têtes de pages (assombries par un dégradé pour la lisibilité). */
+export const PAGE_BG = {
+  boutique: u('photo-1573164573938-c9a3db2e84ff', 2000, 900),
+  formations: u('photo-1573495626973-cb9627497345', 2000, 900),
+  services: u('photo-1573497619860-6d82917e4ec8', 2000, 900),
+  vendeurs: u('photo-1573167582108-000d05b2faad', 2000, 900),
+  apropos: u('photo-1573165662973-4ab3cf3d3508', 2000, 900),
+  contact: u('photo-1573496773780-0e1010b19882', 2000, 900),
+  vendre: u('photo-1594077810908-9ffd89d704ac', 2000, 900),
+  panier: u('photo-1563118490-a6fbac646b50', 2000, 900),
+  compte: u('photo-1581837565439-ff14b5fa55da', 2000, 900),
+};

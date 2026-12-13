@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { PAGE_BG } from '@/lib/photos';
+import { PageHero } from '@/components/ui/PageHero';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Breadcrumb, Pagination, SectionHeading } from '@/components/ui/Basics';
@@ -33,18 +35,11 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <section className="border-b hairline bg-violet-soft">
-        <div className="container py-12 md:py-16">
-          <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Boutique', href: type || res.category ? '/boutique' : undefined }, ...(type || res.category ? [{ label: title }] : [])]} />
-          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-display-lg">{title}</h1>
-              <p className="mt-3 max-w-xl text-neutral-600">{res.category?.description ?? 'Des contenus conçus par des praticiens, livrés dès la confirmation de votre paiement.'}</p>
-            </div>
-            <Suspense><ShopSearch /></Suspense>
-          </div>
-        </div>
-      </section>
+      <PageHero image={PAGE_BG.boutique} title={title} compact
+        crumbs={[{ label: 'Accueil', href: '/' }, { label: 'Boutique', href: type || res.category ? '/boutique' : undefined }, ...(type || res.category ? [{ label: title }] : [])]}
+        intro={res.category?.description ?? 'Des contenus conçus par des praticiens, livrés dès la confirmation de votre paiement.'}>
+        <div className="w-full rounded-xl bg-white p-1 md:w-auto"><Suspense><ShopSearch /></Suspense></div>
+      </PageHero>
 
       <section className="container py-10 md:py-14">
         <div className="grid gap-10 lg:grid-cols-[240px_1fr]">

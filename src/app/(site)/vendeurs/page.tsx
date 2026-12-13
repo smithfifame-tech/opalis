@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, MessageCircle, Package, ShoppingBag, Store } from 'lucide-react';
-import { Breadcrumb, Rating } from '@/components/ui/Basics';
+import { Rating } from '@/components/ui/Basics';
+import { PageHero } from '@/components/ui/PageHero';
+import { PAGE_BG } from '@/lib/photos';
 import { CertifiedBadge, ShopAvatar } from '@/components/engage/ShopAvatar';
 import { FacebookGlyph } from '@/components/seller/FacebookPage';
 import { listShops } from '@/lib/shops';
@@ -20,22 +22,14 @@ export default async function ShopsIndexPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <section className="border-b hairline bg-violet-50/50">
-        <div className="container py-10 md:py-14">
-          <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Boutiques' }]} />
-          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-display-md text-violet-deep">Les boutiques OPALIS</h1>
-              <p className="mt-3 max-w-2xl text-neutral-600">{all.length} créateur{all.length > 1 ? 's' : ''} certifié{all.length > 1 ? 's' : ''} : identité vérifiée, paiement sécurisé et messagerie pour poser vos questions avant d’acheter.</p>
-            </div>
-            <form action="/vendeurs" method="get" role="search" className="flex w-full max-w-sm gap-2">
+      <PageHero image={PAGE_BG.vendeurs} title="Les boutiques OPALIS" compact crumbs={[{ label: 'Accueil', href: '/' }, { label: 'Boutiques' }]}
+        intro={`${all.length} créateur${all.length > 1 ? 's' : ''} certifié${all.length > 1 ? 's' : ''} : identité vérifiée, paiement sécurisé et messagerie pour poser vos questions avant d’acheter.`}>
+            <form action="/vendeurs" method="get" role="search" className="flex w-full max-w-sm gap-2 rounded-xl bg-white p-1.5">
               <label htmlFor="shops-q" className="sr-only">Rechercher une boutique</label>
               <input id="shops-q" name="q" defaultValue={q} placeholder="Nom, domaine…" className="input" />
               <button className="btn-primary shrink-0">Chercher</button>
             </form>
-          </div>
-        </div>
-      </section>
+      </PageHero>
 
       <section className="container py-12 md:py-16">
         {shops.length ? (

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PAGE_BG } from '@/lib/photos';
 import Link from 'next/link';
 import { ArrowRight, BarChart3, Clock, PlayCircle } from 'lucide-react';
 import { Breadcrumb, Price, Rating, SectionHeading } from '@/components/ui/Basics';
@@ -21,7 +22,10 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <section className="relative overflow-hidden bg-ink text-white">
+      <section className="relative isolate overflow-hidden bg-ink text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PAGE_BG.formations} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/50" />
         <div className="absolute inset-0 grid-lines opacity-[0.12] [filter:invert(1)]" />
         <div className="container relative grid gap-12 py-16 md:py-24 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
