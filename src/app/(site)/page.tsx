@@ -116,7 +116,8 @@ export default async function HomePage() {
       </section>
 
       {/* ───────────────── Bandeau des atouts du site ───────────────── */}
-      <section aria-label="Ce que propose OPALIS" className="opl-marquee-wrap relative overflow-hidden border-y border-white/10 bg-[linear-gradient(90deg,#150729,#24104a_50%,#150729)] py-7 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+      <section aria-label="Ce que propose OPALIS" className="opl-marquee-wrap relative overflow-hidden border-y border-white/10 bg-[linear-gradient(90deg,#150729,#24104a_50%,#150729)] py-7">
+        <div className="[mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
         {[FEATURES_A, FEATURES_B].map((row, r) => (
           <div key={r} className={`flex w-max ${r ? 'opl-marquee-rev mt-4' : 'opl-marquee'}`}>
             {[...row, ...row].map(([Icon, label], i) => (
@@ -128,6 +129,7 @@ export default async function HomePage() {
             ))}
           </div>
         ))}
+        </div>
       </section>
 
       {/* ───────────────── Services ───────────────── */}
