@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, EyeOff, Lightbulb, RefreshCw, RotateCcw, Sparkles, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, EyeOff, Lightbulb, RefreshCw, RotateCcw, Settings2, Sparkles, Wand2, Wrench } from 'lucide-react';
+import { AssistantChat } from '@/components/admin/AssistantChat';
+import { REPAIRS, configStatus, type Repair } from '@/lib/monitor-repairs';
 import { AdminTitle } from '@/components/admin/AdminShell';
 import { StatCard } from '@/components/admin/Charts';
 import { ActionButton } from '@/components/admin/ActionButton';
@@ -7,7 +9,7 @@ import { store } from '@/lib/store';
 import { aiEnabled, healthScore } from '@/lib/monitor';
 import { formatDateTime, relativeTime } from '@/lib/format';
 import type { IssueSeverity, SiteIssue } from '@/lib/types';
-import { clearResolvedAction, reanalyzeAction, runScanAction, setIssueStatusAction } from './actions';
+import { applyRepairAction, clearResolvedAction, reanalyzeAction, repairAllAction, runScanAction, setIssueStatusAction } from './actions';
 
 export const metadata = { title: 'Assistant IA' };
 export const dynamic = 'force-dynamic';
@@ -16,11 +18,12 @@ export const maxDuration = 120;
 const SEV: Record<IssueSeverity, [string, string, number]> = {
   critical: ['Critique', 'bg-ink text-white', 0], high: ['Élevée', 'bg-violet text-white', 1], medium: ['Moyenne', 'badge-violet', 2], low: ['Faible', 'bg-neutral-100 text-neutral-600', 3], info: ['Info', 'bg-neutral-100 text-neutral-500', 4],
 };
-const KIND: Record<string, string> = { js_error: 'Erreur navigateur', server_error: 'Erreur serveur', broken_image: 'Affichage', page_error: 'Page', slow_page: 'Lenteur', data: 'Données', improvement: 'Amélioration' };
+const KIND: Record<string, string> = { js_error: 'Erreur navigateur', server_error: 'Erreur serveur', broken_image: 'Affichage', page_error: 'Page', slow_page: 'Lenteur', data: 'Données', improvement: 'Amélioration', config: 'Réglage', payment: 'Paiement' };
 const SOURCE: Record<string, string> = { client: 'vu chez un visiteur', server: 'vu sur le serveur', scan: 'diagnostic automatique', ai: 'proposé par l’IA' };
 
 function IssueCard({ i, improvement = false }: { i: SiteIssue; improvement?: boolean }) {
-  const d = (i.detail ?? {}) as { stack?: string; ua?: string; src?: string; method?: string; route?: string; digest?: string };
+  const d = (i.detail ?? {}) as { stack?: string; ua?: string; src?: string; method?: string; route?: string; digest?: string; repair?: Repair };
+  const repair = d.repair && d.repair.action in REPAIRS ? d.repair : null;
   return (
     <article className="card p-5 md:p-6">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -46,7 +49,8 @@ function IssueCard({ i, improvement = false }: { i: SiteIssue; improvement?: boo
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         {i.status === 'open' ? <>
-          <ActionButton action={setIssueStatusAction.bind(null, i.id, 'fixed')} className="btn-violet btn-sm"><CheckCircle2 size={14} />{improvement ? 'Fait' : 'Corrigé'}</ActionButton>
+          {repair && <ActionButton action={applyRepairAction.bind(null, i.id)} className="btn-primary btn-sm" confirm={REPAIRS[repair.action].confirm} title={REPAIRS[repair.action].describe}><Wand2 size={14} />{REPAIRS[repair.action].label}</ActionButton>}
+          <ActionButton action={setIssueStatusAction.bind(null, i.id, 'fixed')} className={repair ? 'btn-outline btn-sm' : 'btn-violet btn-sm'}><CheckCircle2 size={14} />{improvement ? 'Fait' : 'Corrigé'}</ActionButton>
           {!improvement && <ActionButton action={reanalyzeAction.bind(null, i.id)} className="btn-outline btn-sm"><Sparkles size={14} />Réanalyser</ActionButton>}
           <ActionButton action={setIssueStatusAction.bind(null, i.id, 'ignored')} className="btn-ghost btn-sm" confirm="Ignorer ce point ? Il ne sera plus signalé, même s’il se reproduit."><EyeOff size={14} />Ignorer</ActionButton>
         </> : <ActionButton action={setIssueStatusAction.bind(null, i.id, 'open')} className="btn-ghost btn-sm"><RotateCcw size={14} />Rouvrir</ActionButton>}
@@ -58,12 +62,13 @@ function IssueCard({ i, improvement = false }: { i: SiteIssue; improvement?: boo
 export default async function AiMonitorPage() {
   const s = store();
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const [{ rows: open }, { rows: autoFixed }, { rows: runs }, score] = await Promise.all([
+  const [{ rows: open }, { rows: autoFixed }, { rows: runs }, score, config] = await Promise.all([
     s.list('site_issues', { eq: { status: 'open' }, order: { column: 'last_seen', ascending: false }, limit: 200 }),
     s.list('site_issues', { in: { status: ['auto_fixed', 'fixed'] }, gte: { updated_at: since }, order: { column: 'updated_at', ascending: false }, limit: 30 }),
     s.list('monitor_runs', { order: { column: 'created_at', ascending: false }, limit: 10 }),
-    healthScore(),
+    healthScore(), configStatus(),
   ]);
+  const repairable = open.filter((i) => { const r = (i.detail as { repair?: Repair } | null)?.repair; return r && r.action in REPAIRS && !REPAIRS[r.action].confirm; }).length;
   const problems = open.filter((i) => i.kind !== 'improvement').sort((a, b) => SEV[a.severity][2] - SEV[b.severity][2]);
   const ideas = open.filter((i) => i.kind === 'improvement').sort((a, b) => SEV[a.severity][2] - SEV[b.severity][2]);
   const last = runs[0];
@@ -72,7 +77,10 @@ export default async function AiMonitorPage() {
   return (
     <>
       <AdminTitle title="Assistant IA" intro="Il surveille le site en continu, corrige seul ce qui peut l’être sans risque, vous explique le reste et propose des améliorations."
-        action={<ActionButton action={runScanAction} className="btn-primary btn-sm"><RefreshCw size={15} />Lancer un diagnostic</ActionButton>} />
+        action={<div className="flex flex-wrap gap-2">
+          {repairable > 0 && <ActionButton action={repairAllAction} className="btn-violet btn-sm"><Wand2 size={15} />Tout réparer ({repairable})</ActionButton>}
+          <ActionButton action={runScanAction} className="btn-primary btn-sm"><RefreshCw size={15} />Lancer un diagnostic</ActionButton>
+        </div>} />
 
       {!ai && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-deep">
@@ -87,6 +95,20 @@ export default async function AiMonitorPage() {
         <StatCard label="Corrigés (30 jours)" value={String(autoFixed.length)} hint={`${autoFixed.filter((i) => i.status === 'auto_fixed').length} automatiquement`} />
         <StatCard label="Dernier diagnostic" value={last ? relativeTime(last.created_at) : 'Jamais'} hint={last ? `${last.pages_checked} pages · ${(last.duration_ms / 1000).toFixed(0)} s${last.ai_used ? ' · IA' : ''}` : 'Lancez le premier'} />
       </div>
+
+      <AssistantChat aiOn={ai} />
+
+      <section className="card mb-10 p-6">
+        <h2 className="mb-4 flex items-center gap-2 font-semibold"><Settings2 size={17} className="text-violet" />Réglages du site</h2>
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {config.map((c) => (
+            <li key={c.key} className={`rounded-xl p-4 text-sm ${c.ok ? 'bg-neutral-50' : 'bg-violet-50 ring-1 ring-violet-200'}`}>
+              <p className="flex items-center gap-2 font-medium">{c.ok ? <CheckCircle2 size={16} className="text-violet" /> : <CircleAlert size={16} className="text-violet-deep" />}{c.label}</p>
+              <p className="mt-1 text-xs text-neutral-600">{c.href && !c.ok ? <Link href={c.href} className="underline">{c.detail}</Link> : c.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="mb-10">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><AlertTriangle size={18} className="text-violet" />À traiter</h2>
@@ -130,8 +152,12 @@ export default async function AiMonitorPage() {
         <ul className="grid gap-2 md:grid-cols-2">
           <li>• Capte les erreurs vues par les visiteurs (pages en erreur, scripts, images cassées) et les erreurs du serveur.</li>
           <li>• Teste les pages clés chaque jour et à chaque passage dans l’administration (au plus toutes les 6 h).</li>
-          <li>• Corrige seul les problèmes sans risque : images disparues, boosts expirés, liens Facebook invalides.</li>
-          <li>• Explique la cause des autres problèmes et propose le correctif exact, à valider par vous.</li>
+          <li>• Corrige seul ce qui est sans risque : images disparues, boosts expirés, accès non livrés après un paiement, notes incohérentes, abonnements expirés, liens invalides.</li>
+          <li>• Vérifie auprès de SaaSPay les paiements restés en attente : une commande n’est livrée que si SaaSPay confirme le paiement.</li>
+          <li>• Contrôle les réglages indispensables (paiement, e-mails, stockage, sécurité) et les retraits en retard, sans jamais déplacer d’argent lui-même.</li>
+          <li>• Propose un bouton de réparation en un clic quand c’est possible, et « Tout réparer » pour les traiter d’un coup.</li>
+          <li>• Pour les erreurs de code, donne la cause et la modification exacte à appliquer : le code n’est jamais réécrit seul en production, pour ne pas risquer de casser le site.</li>
+          <li>• Répond à vos questions sur l’état du site dans la conversation ci-dessus.</li>
           <li>• Anticipe : suggère des améliorations (ventes, affichage mobile, rapidité) à partir des chiffres du site.</li>
           <li>• Vous prévient dans le tableau de bord et par e-mail dès qu’il y a du nouveau.</li>
         </ul>

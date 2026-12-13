@@ -4,7 +4,7 @@ import { siteUrl } from './settings';
 import { sha256 } from './security';
 import { coverSrc, shopLogoSrc } from './media';
 import type { IssueKind, IssueSeverity, MonitorRun, SiteIssue } from './types';
-import { aiEnabled, askClaude } from './ai';
+import { aiEnabled, askClaude, chatClaude } from './ai';
 
 export { aiEnabled };
 
@@ -120,15 +120,16 @@ export async function runHealthScan(trigger: MonitorRun['trigger'] = 'admin') {
     s.list('products', { eq: { status: 'published' }, order: { column: 'updated_at', ascending: false }, limit: 60 }),
     s.list('sellers', { eq: { status: 'approved' }, order: { column: 'updated_at', ascending: false }, limit: 40 }),
   ]);
-  const paths = ['/', '/boutique', '/formations', '/services', '/devenir-vendeur', '/contact', '/connexion',
-    ...products.slice(0, 6).map((p) => `/produit/${p.slug}`), ...sellers.slice(0, 3).map((x) => `/vendeurs/${x.slug}`)];
+  const paths = ['/', '/boutique', '/formations', '/services', '/vendeurs', '/reseaux', '/devenir-vendeur', '/a-propos', '/contact', '/connexion',
+    ...products.slice(0, 6).map((p) => `/produit/${p.slug}`), ...sellers.slice(0, 3).map((x) => `/vendeurs/${x.slug}`), ...sellers.slice(0, 2).map((x) => `/s/${x.slug}`)];
   const results = await Promise.all(paths.map(async (p) => ({ p, r: await check(p) })));
   for (const { p, r } of results) {
     pages++;
-    if (r.status === 0) await note({ kind: 'page_error', severity: p === '/' ? 'critical' : 'high', source: 'scan', title: `Page injoignable : ${p}`, message: r.error ?? 'Aucune réponse', path: p, key: `page|${p}` });
-    else if (r.status >= 500) await note({ kind: 'page_error', severity: p === '/' || p === '/boutique' ? 'critical' : 'high', source: 'scan', title: `Erreur serveur ${r.status} sur ${p}`, message: `La page répond ${r.status}.`, path: p, key: `page|${p}` });
-    else if (r.status === 404) await note({ kind: 'page_error', severity: 'high', source: 'scan', title: `Page introuvable : ${p}`, message: 'La page renvoie 404 alors qu’elle devrait exister.', path: p, key: `page|${p}` });
-    else if (r.errorScreen) await note({ kind: 'page_error', severity: 'high', source: 'scan', title: `Écran d’erreur affiché sur ${p}`, message: 'La page charge mais affiche l’écran « Un imprévu est survenu ».', path: p, key: `page|${p}` });
+    const recheck = { repair: { action: 'recheck_page', target: p, label: 'Retester la page' } };
+    if (r.status === 0) await note({ kind: 'page_error', severity: p === '/' ? 'critical' : 'high', source: 'scan', title: `Page injoignable : ${p}`, message: r.error ?? 'Aucune réponse', path: p, key: `page|${p}`, detail: recheck });
+    else if (r.status >= 500) await note({ kind: 'page_error', severity: p === '/' || p === '/boutique' ? 'critical' : 'high', source: 'scan', title: `Erreur serveur ${r.status} sur ${p}`, message: `La page répond ${r.status}.`, path: p, key: `page|${p}`, detail: recheck });
+    else if (r.status === 404) await note({ kind: 'page_error', severity: 'high', source: 'scan', title: `Page introuvable : ${p}`, message: 'La page renvoie 404 alors qu’elle devrait exister.', path: p, key: `page|${p}`, detail: recheck });
+    else if (r.errorScreen) await note({ kind: 'page_error', severity: 'high', source: 'scan', title: `Écran d’erreur affiché sur ${p}`, message: 'La page charge mais affiche l’écran « Un imprévu est survenu ».', path: p, key: `page|${p}`, detail: recheck });
     else if (r.ms > 5000) await note({ kind: 'slow_page', severity: r.ms > 10000 ? 'high' : 'medium', source: 'scan', title: `Page lente : ${p}`, message: `Temps de réponse : ${(r.ms / 1000).toFixed(1)} s (objectif < 2 s).`, path: p, key: `slow|${p}`, detail: { ms: r.ms } });
   }
 
@@ -176,7 +177,7 @@ export async function runHealthScan(trigger: MonitorRun['trigger'] = 'admin') {
   }
   for (const p of products) {
     if (p.type !== 'service' && !p.file_path)
-      await note({ kind: 'data', severity: 'high', source: 'scan', title: `Produit en vente sans fichier : ${p.title}`, path: `/produit/${p.slug}`, key: `nofile|${p.id}`, message: 'Un acheteur paierait sans pouvoir ouvrir son contenu. Ajoutez le fichier ou dépubliez le produit.' });
+      await note({ kind: 'data', severity: 'high', source: 'scan', title: `Produit en vente sans fichier : ${p.title}`, path: `/produit/${p.slug}`, key: `nofile|${p.id}`, message: 'Un acheteur paierait sans pouvoir ouvrir son contenu. Ajoutez le fichier ou mettez le produit en brouillon.', detail: { repair: { action: 'unpublish_product', target: p.id, label: 'Mettre le produit en brouillon' } } });
     if (!p.description || p.description.length < 60)
       await note({ kind: 'improvement', severity: 'low', source: 'scan', title: `Description trop courte : ${p.title}`, path: `/produit/${p.slug}`, key: `desc|${p.id}`, message: 'Une description détaillée (bénéfices, contenu, public visé) augmente nettement les ventes.' });
     if ((p.views ?? 0) >= 150 && p.sales_count === 0)
@@ -185,6 +186,9 @@ export async function runHealthScan(trigger: MonitorRun['trigger'] = 'admin') {
   // Clients sans réponse depuis plus de 48 h
   const { rows: waiting } = await s.list('conversations', { gte: { seller_unread: 1 }, lte: { last_message_at: new Date(Date.now() - 48 * 3_600_000).toISOString() }, limit: 100 });
   if (waiting.length) await note({ kind: 'improvement', severity: 'medium', source: 'scan', title: 'Clients sans réponse depuis plus de 48 h', key: 'unanswered', message: `${waiting.length} conversation(s) attendent une réponse d’un vendeur. Pensez à relancer les boutiques concernées.`, detail: { sellers: [...new Set(waiting.map((c) => c.seller_id))] } });
+
+  // 3 bis. Contrôles approfondis : configuration, paiements, accès clients, notes, abonnements, retraits, réseaux sociaux
+  await (await import('./monitor-repairs')).deepChecks(note).catch((e) => recordIssue({ kind: 'server_error', severity: 'medium', source: 'server', title: 'Contrôles approfondis interrompus', message: String((e as Error).message ?? e), key: 'deepchecks-error' }));
 
   // 4. Ce que ce diagnostic ne revoit plus est marqué « corrigé »
   const { rows: openScan } = await s.list('site_issues', { eq: { status: 'open', source: 'scan' }, limit: 500 });
@@ -210,7 +214,10 @@ export async function healthScore() {
 /* ── Analyse par l'IA (Claude) ── */
 const CONTEXT = `Site : OPALIS, place de marché de produits numériques (ebooks, formations vidéo, documents, services) au Bénin.
 Stack : Next.js 15 (App Router) + React 19 + TypeScript + Tailwind, hébergé sur Vercel, base PostgreSQL Supabase, paiement Mobile Money SaaSPay.
-Dossiers : src/app/(site) pages publiques, src/app/vendeur espace vendeur, src/app/admin back-office, src/lib logique métier, src/components composants.`;
+Dossiers : src/app/(site) pages publiques, src/app/vendeur espace vendeur, src/app/compte espace client, src/app/admin back-office, src/lib logique métier (payments.ts paiement SaaSPay, boosts.ts, social-pages.ts, marketplace.ts portefeuille vendeurs, emails.ts), src/components composants.
+Données : PostgreSQL (schéma opalis) accédé par src/lib/store (list/get/insert/update/remove).
+Réparations que l'administrateur peut déclencher en un clic depuis l'assistant : vérifier un paiement auprès de SaaSPay, rendre l'accès aux produits d'une commande payée, mettre un produit sans fichier en brouillon, recalculer une note, clôturer un abonnement Pro expiré, retirer un lien de réseau social invalide, retester une page.
+Règles absolues : ne jamais créditer un portefeuille ni confirmer un paiement sans confirmation de SaaSPay ; ne jamais déclencher de retrait.`;
 
 function parseJsonArray(text: string): unknown[] {
   const m = text.match(/\[[\s\S]*\]/);
@@ -223,19 +230,19 @@ export async function analyzeWithAI(opts: { force?: string } = {}) {
   if (!aiEnabled()) { await ruleBasedDiagnosis(); return false; }
   const s = store();
   const { rows: open } = await s.list('site_issues', { eq: { status: 'open' }, order: { column: 'last_seen', ascending: false }, limit: 60 });
-  const todo = open.filter((i) => i.kind !== 'improvement' && (!i.ai_diagnosis || i.id === opts.force)).slice(0, 10);
+  const todo = open.filter((i) => i.kind !== 'improvement' && (!i.ai_diagnosis || i.id === opts.force)).slice(0, 15);
   if (todo.length) {
-    const list = todo.map((i, n) => ({ n, type: i.kind, gravite: i.severity, titre: i.title, page: i.path, message: i.message.slice(0, 800), occurrences: i.occurrences, details: JSON.stringify(i.detail ?? {}).slice(0, 1200) }));
+    const list = todo.map((i, n) => ({ n, type: i.kind, gravite: i.severity, titre: i.title, page: i.path, message: i.message.slice(0, 800), occurrences: i.occurrences, premiere_fois: i.first_seen, derniere_fois: i.last_seen, details: JSON.stringify(i.detail ?? {}).slice(0, 2500) }));
     const text = await askClaude(`${CONTEXT}
 
-Tu es l'ingénieur de maintenance de ce site. Voici des problèmes détectés automatiquement. Pour chacun, donne en français simple :
-- "diagnostic" : la cause la plus probable (2-3 phrases, compréhensibles par un non-développeur) ;
-- "correctif" : la correction concrète à appliquer (fichier probable et modification précise si c'est du code, ou action dans le back-office) ;
-- "gravite" : critical | high | medium | low (réévalue si besoin).
-Réponds UNIQUEMENT par un tableau JSON : [{"n":0,"diagnostic":"…","correctif":"…","gravite":"…"}].
+Tu es l'ingénieur de maintenance senior de ce site. Voici des problèmes détectés automatiquement. Pour chacun, donne en français simple :
+- "diagnostic" : la cause la plus probable, en t'appuyant sur la pile d'appel et les détails (2-4 phrases, compréhensibles par un non-développeur) ;
+- "correctif" : les étapes numérotées pour corriger. Si une réparation en un clic listée ci-dessus s'applique, cite-la en premier. Si c'est du code, indique le fichier probable et la modification exacte (extrait de code avant/après). Si c'est un réglage, indique où le changer (Vercel, administration) ;
+- "gravite" : critical | high | medium | low (réévalue si besoin : une panne de paiement ou d'accès aux achats est au moins high).
+Réponds UNIQUEMENT par un tableau JSON valide : [{"n":0,"diagnostic":"…","correctif":"…","gravite":"…"}].
 
 Problèmes :
-${JSON.stringify(list, null, 1)}`);
+${JSON.stringify(list, null, 1)}`, 6000);
     for (const r of parseJsonArray(text) as { n?: number; diagnostic?: string; correctif?: string; gravite?: string }[]) {
       const issue = typeof r.n === 'number' ? todo[r.n] : undefined;
       if (!issue) continue;
@@ -283,13 +290,63 @@ async function ruleBasedDiagnosis() {
     page_error: ['La page ne répond pas correctement : erreur serveur, page supprimée ou lien cassé.', 'Ouvrez la page ; si elle est en erreur, vérifiez les logs Vercel et le dernier déploiement (bouton « Instant Rollback » pour revenir en arrière).'],
     slow_page: ['La page met trop de temps à répondre : trop de requêtes à la base, images lourdes ou démarrage à froid du serveur.', 'Réduisez le nombre de produits chargés, compressez les images et vérifiez la région de la base (proche de cdg1).'],
     broken_image: ['L’image a été supprimée ou son adresse a changé.', 'Ré-envoyez l’image depuis l’espace vendeur ou le back-office.'],
-    data: ['Incohérence dans les données du catalogue.', 'Ouvrez l’élément concerné dans le back-office et complétez-le.'],
+    data: ['Incohérence dans les données du catalogue.', 'Utilisez le bouton de réparation s’il est proposé, sinon ouvrez l’élément concerné dans le back-office et complétez-le.'],
+    config: ['Un réglage nécessaire au bon fonctionnement du site est absent ou incomplet.', '1. Ouvrez Vercel → projet opalis → Settings → Environment Variables (ou la page indiquée de l’administration).\n2. Ajoutez la valeur manquante.\n3. Redéployez le site pour qu’elle soit prise en compte.'],
+    payment: ['Une commande ou un paiement est dans un état inattendu (confirmation SaaSPay non reçue, accès non livré, retrait en attente).', '1. Utilisez le bouton de réparation proposé : il interroge SaaSPay et ne livre que si le paiement est confirmé.\n2. Pour un retrait, traitez-le dans Administration → Retraits.'],
   };
   const { rows } = await store().list('site_issues', { eq: { status: 'open' }, limit: 100 });
   for (const i of rows) {
     const r = RULES[i.kind];
     if (r && !i.ai_diagnosis) await store().update('site_issues', { eq: { id: i.id } }, { ai_diagnosis: r[0], ai_fix: r[1] });
   }
+}
+
+/* ── Conversation avec l'assistant (questions de l'administrateur) ── */
+async function siteContext() {
+  const s = store();
+  const day = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const [{ rows: open }, { rows: runs }, { count: paid7 }, { count: pending7 }, { count: failed7 }, { rows: wd }, score, config] = await Promise.all([
+    s.list('site_issues', { eq: { status: 'open' }, order: { column: 'last_seen', ascending: false }, limit: 40 }),
+    s.list('monitor_runs', { order: { column: 'created_at', ascending: false }, limit: 3 }),
+    s.list('orders', { eq: { payment_status: 'paid' }, gte: { created_at: day }, limit: 1 }),
+    s.list('orders', { eq: { status: 'pending_payment' }, gte: { created_at: day }, limit: 1 }),
+    s.list('orders', { eq: { status: 'failed' }, gte: { created_at: day }, limit: 1 }),
+    s.list('withdrawals', { in: { status: ['requested', 'processing'] }, limit: 50 }),
+    healthScore(), (await import('./monitor-repairs')).configStatus(),
+  ]);
+  return {
+    sante: `${score}/100`,
+    configuration: config.map((c) => `${c.ok ? 'OK' : 'À FAIRE'} · ${c.label} : ${c.detail}`),
+    sept_derniers_jours: { commandes_payees: paid7, commandes_en_attente: pending7, paiements_echoues: failed7 },
+    retraits_en_attente: wd.length,
+    derniers_diagnostics: runs.map((r) => `${r.created_at} · ${r.summary}`),
+    problemes_ouverts: open.map((i) => ({ gravite: i.severity, type: i.kind, titre: i.title, page: i.path, message: i.message.slice(0, 300), occurrences: i.occurrences, diagnostic: i.ai_diagnosis?.slice(0, 400), details: JSON.stringify(i.detail ?? {}).slice(0, 600) })),
+  };
+}
+
+export async function askAssistant(history: { role: 'user' | 'assistant'; content: string }[]) {
+  const msgs = history.filter((m) => m.content.trim()).slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Posez une question.');
+  const ctx = await siteContext();
+  if (!aiEnabled()) {
+    const todo = ctx.configuration.filter((c) => c.startsWith('À FAIRE'));
+    return [
+      'L’analyse par l’IA n’est pas encore activée (variable ANTHROPIC_API_KEY absente dans Vercel). Voici l’état du site d’après mes contrôles :',
+      `• Santé : ${ctx.sante}`,
+      `• Problèmes ouverts : ${ctx.problemes_ouverts.length}${ctx.problemes_ouverts.length ? ` (le plus important : ${ctx.problemes_ouverts[0].titre})` : ''}`,
+      `• 7 derniers jours : ${ctx.sept_derniers_jours.commandes_payees} commande(s) payée(s), ${ctx.sept_derniers_jours.commandes_en_attente} en attente, ${ctx.sept_derniers_jours.paiements_echoues} échouée(s)`,
+      ...(todo.length ? ['• Réglages à faire :', ...todo.map((c) => `   – ${c.replace('À FAIRE · ', '')}`)] : []),
+    ].join('\n');
+  }
+  const system = `${CONTEXT}
+
+Tu es l'assistant de maintenance d'OPALIS et tu réponds à l'administrateur du site (non développeur) en français simple et direct.
+Appuie-toi sur l'état réel du site ci-dessous. Quand un problème a une réparation en un clic, dis-le et nomme le bouton. Quand c'est du code, donne le fichier et la modification exacte.
+Si l'information ne figure pas dans l'état du site, dis-le franchement au lieu d'inventer. Ne promets jamais une action que tu n'as pas faite.
+
+État du site au ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Lagos' })} :
+${JSON.stringify(ctx, null, 1).slice(0, 24000)}`;
+  return chatClaude(msgs, system, 2500);
 }
 
 /* ── Notifications de l'administrateur ── */

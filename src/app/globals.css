@@ -134,3 +134,8 @@
   .reveal-wait { opacity: 0; transform: translateY(32px); }
   .reveal-in { opacity: 1; transform: none; transition: opacity .9s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 }
+@keyframes opl-marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .opl-marquee-rev { animation: opl-marquee-rev 46s linear infinite; }
+  .opl-marquee-wrap:hover .opl-marquee-rev { animation-play-state: paused; }
+}

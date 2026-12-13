@@ -147,7 +147,7 @@ export interface Conversation {
 export interface ConversationMessage { id: string; conversation_id: string; sender: 'customer' | 'seller'; sender_user_id: string; body: string; created_at: string }
 
 /* ── Assistant IA de surveillance ── */
-export type IssueKind = 'js_error' | 'server_error' | 'broken_image' | 'page_error' | 'slow_page' | 'data' | 'improvement';
+export type IssueKind = 'js_error' | 'server_error' | 'broken_image' | 'page_error' | 'slow_page' | 'data' | 'improvement' | 'config' | 'payment';
 export type IssueSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 export interface SiteIssue {
   id: string; fingerprint: string; kind: IssueKind; severity: IssueSeverity; source: 'client' | 'server' | 'scan' | 'ai';
