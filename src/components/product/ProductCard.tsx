@@ -23,7 +23,7 @@ export function ProductCard({ p, priority = false, hideFavorite = false }: { p: 
         <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
           <span className="badge bg-white text-ink shadow-soft">{typeLabel[p.type]}</span>
           {p.sponsored && <span className="badge gap-1 bg-violet text-white shadow-soft" title="Produit mis en avant par son vendeur"><Sparkles size={11} />À la une</span>}
-          {p.promoPercent ? <span className="badge-solid">-{p.promoPercent} %</span> : p.badge ? <span className="badge-ink">{p.badge}</span> : null}
+          {p.promoPercent ? <span className="badge-solid">{p.flash ? 'Flash ' : ''}-{p.promoPercent} %</span> : p.badge ? <span className="badge-ink">{p.badge}</span> : null}
         </div>
         {p.preview_path && <span className="absolute bottom-3 right-3 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">{p.type === 'course' ? '▶ Bande-annonce' : 'Extrait gratuit'}</span>}
       </Link>

@@ -345,9 +345,17 @@ export async function createAdmin(_: AdminResult, fd: FormData): Promise<AdminRe
   const role = fd.get('role') === 'superadmin' ? 'superadmin' : 'admin';
   if (!isEmail(email) || name.length < 2) return err('Nom et e-mail requis.');
   const existing = await store().findOne('users', { email });
-  if (existing) { await store().update('users', { eq: { id: existing.id } }, { role }); revalidatePath('/admin/administrateurs'); return ok('Compte existant promu administrateur.'); }
-  if (password.length < 10) return err('Mot de passe initial : 10 caractères minimum.');
-  await store().insert('users', { email, name, phone: null, password_hash: await hashPassword(password), role, status: 'active', newsletter: false, avatar_seed: 0, last_login_at: null });
+  const { logSecurity, passwordProblem } = await import('@/lib/guard');
+  if (existing) {
+    await store().update('users', { eq: { id: existing.id } }, { role, session_version: (existing.session_version ?? 0) + 1 });
+    await logSecurity('admin_role_change', { email, userId: existing.id, detail: { role, by: me.email } });
+    revalidatePath('/admin/administrateurs'); return ok('Compte existant promu administrateur.');
+  }
+  if (password.length < 12) return err('Mot de passe initial : 12 caractères minimum.');
+  const weak = passwordProblem(password, email, name);
+  if (weak) return err(weak);
+  const created = await store().insert('users', { email, name, phone: null, password_hash: await hashPassword(password), role, status: 'active', newsletter: false, avatar_seed: 0, last_login_at: null });
+  await logSecurity('admin_role_change', { email, userId: created.id, detail: { role, by: me.email, created: true } });
   revalidatePath('/admin/administrateurs'); return ok('Administrateur créé.');
 }
 export async function setAdminRole(userId: string, role: 'customer' | 'admin' | 'superadmin'): Promise<AdminResult> {
@@ -356,7 +364,9 @@ export async function setAdminRole(userId: string, role: 'customer' | 'admin' | 
   if (userId === me.id) return err('Vous ne pouvez pas modifier votre propre rôle.');
   const { rows } = await store().list('users', { eq: { role: 'superadmin' } });
   if (role !== 'superadmin' && rows.length <= 1 && rows[0]?.id === userId) return err('Il doit rester au moins un super-administrateur.');
-  await store().update('users', { eq: { id: userId } }, { role });
+  const target = await store().get('users', userId);
+  await store().update('users', { eq: { id: userId } }, { role, session_version: (target?.session_version ?? 0) + 1 });
+  await (await import('@/lib/guard')).logSecurity('admin_role_change', { email: target?.email, userId, detail: { role, by: me.email } });
   revalidatePath('/admin/administrateurs'); return ok(role === 'customer' ? 'Droits d’administration retirés.' : 'Rôle mis à jour.');
 }
 

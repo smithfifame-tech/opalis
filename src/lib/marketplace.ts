@@ -166,6 +166,7 @@ export async function payWithdrawalViaSaspay(id: string) {
   const wd = await store().get('withdrawals', id);
   if (!wd) throw new HttpError(404, 'Retrait introuvable.');
   if (wd.status !== 'requested') throw new HttpError(409, 'Ce retrait n’est plus en attente.');
+  if (wd.held_reason) throw new HttpError(423, `Retrait retenu par la sécurité : ${wd.held_reason} Vérifiez puis libérez-le depuis la page Sécurité.`);
   const claimed = await store().update('withdrawals', { eq: { id, status: 'requested' } }, { status: 'processing' });
   if (!claimed.length) throw new HttpError(409, 'Ce retrait est déjà en cours de traitement.');
   const seller = wd.seller_id ? await store().get('sellers', wd.seller_id) : null;
@@ -198,6 +199,8 @@ export async function refreshWithdrawal(id: string) {
 }
 
 export async function markWithdrawalPaid(id: string, reference: string) {
+  const current = await store().get('withdrawals', id);
+  if (current?.held_reason && current.status === 'requested') throw new HttpError(423, `Retrait retenu par la sécurité : ${current.held_reason} Libérez-le d’abord depuis la page Sécurité.`);
   // Un retrait « échoué » a déjà été recrédité : il ne peut plus être marqué payé (le vendeur refait une demande).
   const done = await store().update('withdrawals', { eq: { id }, in: { status: ['requested', 'processing'] } }, { status: 'paid', reference: reference.slice(0, 120), processed_at: new Date().toISOString() });
   if (done.length) await notifyOwner(done[0], 'Retrait envoyé', `Votre retrait de ${Math.round(done[0].amount).toLocaleString('fr-FR')} FCFA a été envoyé sur votre Mobile Money ${done[0].phone}.`);

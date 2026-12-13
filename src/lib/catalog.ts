@@ -4,7 +4,7 @@ import { store } from './store';
 import { effectivePrice } from './pricing';
 import type { Category, Faq, Product, ProductType, Promotion, Review, Seller } from './types';
 
-export interface ProductView extends Product { finalPrice: number; compareAt: number | null; categoryName: string | null; promoPercent: number | null; sellerName: string | null; sellerSlug: string | null; sellerLogo: string | null; sponsored: boolean }
+export interface ProductView extends Product { finalPrice: number; compareAt: number | null; categoryName: string | null; promoPercent: number | null; /** fin de la promotion en cours (compte à rebours) */ promoEndsAt: string | null; /** vente flash lancée par le vendeur */ flash: boolean; sellerName: string | null; sellerSlug: string | null; sellerLogo: string | null; sponsored: boolean }
 
 export async function activePromotions(): Promise<Promotion[]> {
   return (await store().list('promotions', { eq: { active: true } })).rows;
@@ -17,7 +17,7 @@ export async function decorate(products: Product[]): Promise<ProductView[]> {
   return products.map((p) => {
     const e = effectivePrice(p, promos);
     const s = p.seller_id ? sellers.find((x) => x.id === p.seller_id) : null;
-    return { ...p, finalPrice: e.price, compareAt: e.compareAt, promoPercent: e.promo?.percent ?? null, categoryName: cats.find((c) => c.id === p.category_id)?.name ?? null,
+    return { ...p, finalPrice: e.price, compareAt: e.compareAt, promoPercent: e.promo?.percent ?? null, promoEndsAt: e.promo?.ends_at ?? null, flash: Boolean(e.promo?.seller_id), categoryName: cats.find((c) => c.id === p.category_id)?.name ?? null,
       sellerName: s?.status === 'approved' ? s.shop_name : null, sellerSlug: s?.status === 'approved' ? s.slug : null, sellerLogo: s?.status === 'approved' ? shopLogoSrc(s) : null,
       sponsored: Boolean(p.boosted_until && new Date(p.boosted_until).getTime() > Date.now()), views: p.views ?? 0 };
   });

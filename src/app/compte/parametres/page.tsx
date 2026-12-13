@@ -3,11 +3,15 @@ import { requireUser } from '@/lib/auth';
 import { PageTitle } from '@/components/account/Shell';
 import { ActionForm, Submit } from '@/components/account/ActionForm';
 import { updatePassword, updatePreferences } from '../actions';
+import { TwoFactorCard } from '@/components/account/TwoFactor';
+import { store } from '@/lib/store';
+import { isAdmin } from '@/lib/auth';
 
 export const metadata = { title: 'Paramètres' };
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const full = await store().get('users', user.id);
   return (
     <>
       <PageTitle title="Paramètres" intro="Sécurité du compte et préférences de communication." />
@@ -16,11 +20,12 @@ export default async function SettingsPage() {
           <h2 className="text-lg font-semibold">Mot de passe</h2>
           <ActionForm action={updatePassword} resetOnSuccess className="mt-6 grid gap-5 md:grid-cols-3">
             <div><label className="field-label" htmlFor="current">Mot de passe actuel</label><input id="current" name="current" type="password" className="input" autoComplete="current-password" required /></div>
-            <div><label className="field-label" htmlFor="next">Nouveau mot de passe</label><input id="next" name="next" type="password" className="input" autoComplete="new-password" minLength={8} required /></div>
+            <div><label className="field-label" htmlFor="next">Nouveau mot de passe</label><input id="next" name="next" type="password" className="input" autoComplete="new-password" minLength={8} required /><p className="mt-1 text-xs text-neutral-500">8 caractères minimum, évitez les mots de passe trop simples. Vos autres appareils seront déconnectés.</p></div>
             <div><label className="field-label" htmlFor="confirm">Confirmation</label><input id="confirm" name="confirm" type="password" className="input" autoComplete="new-password" minLength={8} required /></div>
             <div className="md:col-span-3"><Submit>Modifier le mot de passe</Submit></div>
           </ActionForm>
         </section>
+        <TwoFactorCard enabled={Boolean(full?.totp_enabled)} recoveryLeft={full?.recovery_codes?.length ?? 0} admin={isAdmin(user)} />
         <section className="card p-6 md:p-8">
           <h2 className="text-lg font-semibold">Communications</h2>
           <ActionForm action={updatePreferences} className="mt-5 space-y-5">

@@ -1,9 +1,11 @@
+import { assertIpAllowed } from '@/lib/guard';
 import { handle, readJson, str } from '@/lib/api';
 import { store } from '@/lib/store';
 import { clientIp, HttpError, isEmail, rateLimit } from '@/lib/security';
 import { sendSimpleEmail } from '@/lib/emails';
 
 export const POST = handle(async (req: Request) => {
+  await assertIpAllowed(req.headers);
   if (!rateLimit(`nl:${clientIp(req.headers)}`, 5, 60_000)) throw new HttpError(429, 'Trop de tentatives. Réessayez dans une minute.');
   const body = await readJson<{ email?: string; consent?: boolean }>(req);
   const email = str(body.email, 200).toLowerCase();

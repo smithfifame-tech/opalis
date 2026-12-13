@@ -6,12 +6,16 @@ import { PageTitle } from '@/components/account/Shell';
 import { ProductCover } from '@/components/illustrations/ProductCover';
 import { CategoryArt } from '@/components/illustrations/Art';
 import { coverSrc } from '@/lib/media';
+import { store } from '@/lib/store';
+import { CERT_MIN_PERCENT } from '@/lib/certificates';
+import { CertificateButton } from '@/components/account/CertificateButton';
 
 export const metadata = { title: 'Mes formations' };
 
 export default async function MyCourses() {
   const user = await requireUser();
   const courses = (await getLibrary(user.id)).filter((l) => l.product.type === 'course');
+  const { rows: certs } = await store().list('certificates', { eq: { user_id: user.id } });
   return (
     <>
       <PageTitle title="Mes formations" intro="Suivez votre progression module par module." />
@@ -32,7 +36,8 @@ export default async function MyCourses() {
                   <p className="text-lg font-semibold">{p.title}</p>
                   <p className="mt-1 flex flex-wrap gap-4 text-sm text-neutral-500"><span className="flex items-center gap-1"><Clock size={14} />{p.duration}</span><span>{lessons} leçons</span><span>{p.level}</span></p>
                   <div className="mt-4 flex items-center gap-3"><div className="h-2 max-w-md flex-1 rounded-full bg-violet-50"><div className="h-2 rounded-full bg-violet" style={{ width: `${pct}%` }} /></div><span className="text-sm font-medium tabular">{pct} %</span></div>
-                  <p className="mt-2 text-xs text-neutral-500">{pct === 0 ? 'Pas encore commencée' : pct >= 100 ? 'Terminée — bravo !' : `Environ ${Math.round((lessons * pct) / 100)} leçons sur ${lessons}`}</p>
+                  <p className="mt-2 text-xs text-neutral-500">{pct === 0 ? 'Pas encore commencée' : pct >= 100 ? 'Terminée, bravo !' : `Environ ${Math.round((lessons * pct) / 100)} leçons sur ${lessons}`}</p>
+                  <div className="mt-3"><CertificateButton productId={p.id} code={certs.find((c) => c.product_id === p.id)?.code ?? null} percent={pct} min={CERT_MIN_PERCENT} defaultName={user.name} /></div>
                 </div>
                 <Link href={`/lecteur/video/${p.id}`} className="btn-primary"><PlayCircle size={16} />{pct ? 'Reprendre' : 'Commencer'}</Link>
               </article>

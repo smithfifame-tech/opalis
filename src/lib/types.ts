@@ -6,6 +6,10 @@ export type Role = 'customer' | 'admin' | 'superadmin';
 export interface User {
   id: string; email: string; name: string; phone: string | null; password_hash: string; role: Role;
   status: 'active' | 'blocked'; newsletter: boolean; avatar_seed: number; created_at: string; last_login_at: string | null;
+  /** Incrémenté pour déconnecter toutes les sessions ouvertes (changement de mot de passe, alerte de sécurité). */
+  session_version?: number; locked_until?: string | null;
+  /** Double authentification (application d'authentification, code à 6 chiffres) */
+  totp_secret?: string | null; totp_enabled?: boolean; recovery_codes?: string[] | null;
 }
 
 export interface Category {
@@ -93,6 +97,8 @@ export interface BoostPackage { days: number; price: number }
 export interface Withdrawal {
   id: string; seller_id: string | null; user_id?: string | null; country?: string; amount: number; phone: string; network: string; status: 'requested' | 'processing' | 'paid' | 'rejected' | 'failed';
   provider_payout_id: string | null; idempotency_key: string; reference: string | null; note: string | null; processed_at: string | null; created_at: string; updated_at: string;
+  /** Retenu par la sécurité : jamais payé tant que ce motif est présent. */
+  held_reason?: string | null;
 }
 
 export interface PaymentTransaction {
@@ -114,6 +120,8 @@ export interface Coupon {
 }
 export interface Promotion {
   id: string; name: string; percent: number; product_ids: string[]; starts_at: string | null; ends_at: string | null; active: boolean; created_at: string;
+  /** Vente flash créée par un vendeur (null = promotion de la plateforme) */
+  seller_id?: string | null;
 }
 export interface Affiliate {
   id: string; name: string; email: string; code: string; commission_percent: number; clicks: number; conversions: number;
@@ -157,7 +165,7 @@ export interface Conversation {
 export interface ConversationMessage { id: string; conversation_id: string; sender: 'customer' | 'seller'; sender_user_id: string; body: string; created_at: string }
 
 /* ── Assistant IA de surveillance ── */
-export type IssueKind = 'js_error' | 'server_error' | 'broken_image' | 'page_error' | 'slow_page' | 'data' | 'improvement' | 'config' | 'payment';
+export type IssueKind = 'js_error' | 'server_error' | 'broken_image' | 'page_error' | 'slow_page' | 'data' | 'improvement' | 'config' | 'payment' | 'security';
 export type IssueSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 export interface SiteIssue {
   id: string; fingerprint: string; kind: IssueKind; severity: IssueSeverity; source: 'client' | 'server' | 'scan' | 'ai';
@@ -171,6 +179,10 @@ export interface MonitorRun {
   health_score: number; summary: string; ai_used: boolean; duration_ms: number; created_at: string;
 }
 
+export interface SecurityEvent { id: string; kind: string; ip: string | null; email: string | null; user_id: string | null; detail: Record<string, unknown> | null; created_at: string }
+export interface IpBlock { id: string; ip: string; reason: string; until: string | null; created_by: string; created_at: string }
+export interface Certificate { id: string; code: string; user_id: string; product_id: string; holder_name: string; course_title: string; seller_name: string | null; issued_at: string }
+
 export interface SettingsRow { id: string; data: StoreSettings; updated_at: string }
 
 export interface Tables {
@@ -182,5 +194,6 @@ export interface Tables {
   sellers: Seller; seller_ledger: SellerLedgerEntry; withdrawals: Withdrawal; boosts: Boost;
   conversations: Conversation; conversation_messages: ConversationMessage; site_issues: SiteIssue; monitor_runs: MonitorRun;
   seller_subscriptions: SellerSubscription; social_pages: SocialPage; user_ledger: UserLedgerEntry;
+  security_events: SecurityEvent; ip_blocks: IpBlock; certificates: Certificate;
 }
 export type TableName = keyof Tables;

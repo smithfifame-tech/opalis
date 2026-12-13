@@ -1,3 +1,4 @@
+import { FlashCountdown } from '@/components/product/FlashCountdown';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -65,6 +66,7 @@ export default async function SellerSiteProduct({ params }: { params: Promise<{ 
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start">
           <span className="inline-block rounded-full bg-[var(--brand)] px-3 py-1 text-xs font-semibold text-[var(--on-brand)]">{typeLabel[p.type]}</span>
+          {p.promoPercent && p.promoEndsAt ? <FlashCountdown endsAt={p.promoEndsAt} percent={p.promoPercent} flash={p.flash} className="ml-2 mt-3 !rounded-[var(--btn-radius)]" /> : null}
           <h1 className="tpl-title mt-4 text-3xl md:text-5xl">{p.title}</h1>
           <p className={`mt-3 text-lg ${muted}`}>{p.subtitle}</p>
           {p.reviews_count > 0 && <p className="mt-3 text-sm"><span className="text-[var(--brand)]">★</span> {p.rating.toFixed(1)} / 5 ({p.reviews_count} avis)</p>}

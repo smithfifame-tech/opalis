@@ -18,7 +18,7 @@ export const maxDuration = 120;
 const SEV: Record<IssueSeverity, [string, string, number]> = {
   critical: ['Critique', 'bg-ink text-white', 0], high: ['Élevée', 'bg-violet text-white', 1], medium: ['Moyenne', 'badge-violet', 2], low: ['Faible', 'bg-neutral-100 text-neutral-600', 3], info: ['Info', 'bg-neutral-100 text-neutral-500', 4],
 };
-const KIND: Record<string, string> = { js_error: 'Erreur navigateur', server_error: 'Erreur serveur', broken_image: 'Affichage', page_error: 'Page', slow_page: 'Lenteur', data: 'Données', improvement: 'Amélioration', config: 'Réglage', payment: 'Paiement' };
+const KIND: Record<string, string> = { js_error: 'Erreur navigateur', server_error: 'Erreur serveur', broken_image: 'Affichage', page_error: 'Page', slow_page: 'Lenteur', data: 'Données', improvement: 'Amélioration', config: 'Réglage', payment: 'Paiement', security: 'Sécurité' };
 const SOURCE: Record<string, string> = { client: 'vu chez un visiteur', server: 'vu sur le serveur', scan: 'diagnostic automatique', ai: 'proposé par l’IA' };
 
 function IssueCard({ i, improvement = false }: { i: SiteIssue; improvement?: boolean }) {

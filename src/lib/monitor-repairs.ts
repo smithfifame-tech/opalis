@@ -13,7 +13,8 @@ import type { IssueSeverity, SiteIssue } from './types';
      Un paiement n'est confirmé que si SaaSPay le confirme lui-même (vérification côté serveur).
    ========================================================================== */
 
-export type RepairId = 'verify_payment' | 'restore_access' | 'unpublish_product' | 'recompute_rating' | 'end_expired_pro' | 'remove_social_page' | 'recheck_page';
+export type RepairId = 'verify_payment' | 'restore_access' | 'unpublish_product' | 'recompute_rating' | 'end_expired_pro' | 'remove_social_page' | 'recheck_page'
+  | 'block_ip' | 'unblock_ip' | 'hold_withdrawal' | 'release_withdrawal' | 'revoke_sessions';
 
 export interface Repair { action: RepairId; target: string; label: string }
 
@@ -25,6 +26,11 @@ export const REPAIRS: Record<RepairId, { label: string; describe: string; confir
   end_expired_pro: { label: 'Clôturer l’abonnement expiré', describe: 'Repasse la boutique en offre Gratuite quand la période Pro est terminée.' },
   remove_social_page: { label: 'Retirer le lien invalide', describe: 'Retire un lien de réseau social qui ne correspond plus à une page.', confirm: 'Retirer ce lien de réseau social ?' },
   recheck_page: { label: 'Retester la page', describe: 'Teste à nouveau la page et clôt le problème si elle répond correctement.' },
+  block_ip: { label: 'Bloquer cette adresse IP', describe: 'Bloque l’adresse 7 jours sur la connexion, l’inscription, le paiement et les formulaires.', confirm: 'Bloquer cette adresse IP pendant 7 jours ?' },
+  unblock_ip: { label: 'Débloquer l’adresse IP', describe: 'Lève le blocage d’une adresse IP.' },
+  hold_withdrawal: { label: 'Retenir le retrait', describe: 'Empêche le paiement du retrait tant qu’il n’est pas vérifié. L’argent reste dans le portefeuille.', confirm: 'Retenir ce retrait jusqu’à vérification ?' },
+  release_withdrawal: { label: 'Libérer le retrait', describe: 'Lève la retenue de sécurité : le retrait peut de nouveau être payé.', confirm: 'Vous avez vérifié ce retrait avec son titulaire ? Il pourra être payé.' },
+  revoke_sessions: { label: 'Déconnecter ce compte partout', describe: 'Ferme toutes les sessions ouvertes du compte sur tous les appareils.', confirm: 'Déconnecter ce compte sur tous ses appareils ?' },
 };
 
 type Note = (i: { kind: SiteIssue['kind']; severity: IssueSeverity; source: SiteIssue['source']; title: string; message?: string; path?: string | null; key: string; detail?: unknown; status?: SiteIssue['status']; resolution?: string | null }) => Promise<void>;
@@ -91,6 +97,33 @@ export async function runRepair(r: Repair): Promise<string> {
       await s.remove('social_pages', { id: page.id });
       return 'Lien de réseau social retiré.';
     }
+    case 'block_ip': {
+      if (!r.target) throw new Error('Adresse IP manquante.');
+      const { blockIp } = await import('./guard');
+      await blockIp(r.target, 'Bloquée depuis l’assistant de sécurité', 24 * 7, 'admin');
+      return `Adresse ${r.target} bloquée 7 jours.`;
+    }
+    case 'unblock_ip': {
+      const { unblockIp } = await import('./guard');
+      return (await unblockIp(r.target)) ? `Adresse ${r.target} débloquée.` : 'Cette adresse n’était pas bloquée.';
+    }
+    case 'hold_withdrawal': {
+      const done = await s.update('withdrawals', { eq: { id: r.target, status: 'requested' } }, { held_reason: 'Retenu par l’administrateur pour vérification.' });
+      if (!done.length) throw new Error('Seul un retrait en attente peut être retenu.');
+      return `Retrait de ${Math.round(done[0].amount)} FCFA retenu. L’argent reste dans le portefeuille.`;
+    }
+    case 'release_withdrawal': {
+      const done = await s.update('withdrawals', { eq: { id: r.target, status: 'requested' } }, { held_reason: null });
+      if (!done.length) return 'Ce retrait n’est plus en attente.';
+      const { logSecurity } = await import('./guard');
+      await logSecurity('withdrawal_released', { detail: { id: r.target } });
+      return `Retrait de ${Math.round(done[0].amount)} FCFA libéré : il peut être payé depuis Retraits.`;
+    }
+    case 'revoke_sessions': {
+      const { revokeSessions } = await import('./auth');
+      await revokeSessions(r.target, 'admin');
+      return 'Toutes les sessions de ce compte sont fermées.';
+    }
     case 'recheck_page': {
       const res = await fetch(`${siteUrl()}${r.target}`, { cache: 'no-store', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'OPALIS-Monitor/1.0' } }).catch(() => null);
       if (!res) throw new Error('La page ne répond toujours pas.');
@@ -115,7 +148,7 @@ export async function configStatus() {
     { key: 'storage', label: 'Stockage des fichiers', ok: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.SUPABASE_BUCKET), detail: process.env.BLOB_READ_WRITE_TOKEN || process.env.SUPABASE_BUCKET ? 'Actif' : 'Aucun stockage : les fichiers envoyés par les vendeurs ne sont pas conservés', href: null, severity: 'critical' as IssueSeverity },
     { key: 'secret', label: 'Clé de sécurité', ok: Boolean(process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 32), detail: process.env.AUTH_SECRET ? (process.env.AUTH_SECRET.length >= 32 ? 'Actif' : 'AUTH_SECRET trop courte (32 caractères minimum)') : 'AUTH_SECRET absente', href: null, severity: 'critical' as IssueSeverity },
     { key: 'ai', label: 'Analyse par l’IA', ok: aiEnabled(), detail: aiEnabled() ? 'Active' : 'ANTHROPIC_API_KEY absente : l’assistant utilise ses règles intégrées', href: null, severity: 'low' as IssueSeverity },
-    { key: 'cron', label: 'Diagnostic quotidien', ok: Boolean(process.env.CRON_SECRET), detail: process.env.CRON_SECRET ? 'Planifié chaque jour' : 'CRON_SECRET absente', href: null, severity: 'low' as IssueSeverity },
+    { key: 'cron', label: 'Contrôle de minuit', ok: Boolean(process.env.CRON_SECRET), detail: process.env.CRON_SECRET ? 'Chaque nuit à minuit (heure du Bénin) : contrôle complet, sécurité et corrections automatiques' : 'CRON_SECRET absente', href: null, severity: 'low' as IssueSeverity },
     { key: 'site', label: 'Adresse du site', ok: /^https:\/\//.test(site), detail: site, href: null, severity: 'medium' as IssueSeverity },
   ];
 }

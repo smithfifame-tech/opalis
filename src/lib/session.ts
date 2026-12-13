@@ -5,7 +5,7 @@ import { SignJWT, jwtVerify } from 'jose';
 export const SESSION_COOKIE = 'opl_session';
 export const SESSION_TTL = 60 * 60 * 24 * 14; // 14 jours
 
-export interface SessionPayload { sub: string; role: 'customer' | 'admin' | 'superadmin'; name: string; email: string }
+export interface SessionPayload { sub: string; role: 'customer' | 'admin' | 'superadmin'; name: string; email: string; /** version de session : toute session plus ancienne est refusée */ v?: number }
 
 function secret() {
   const s = process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'opalis-demo-secret-change-me-in-production-0001';
@@ -13,7 +13,7 @@ function secret() {
 }
 
 export async function signSession(p: SessionPayload) {
-  return new SignJWT({ role: p.role, name: p.name, email: p.email })
+  return new SignJWT({ role: p.role, name: p.name, email: p.email, v: p.v ?? 0 })
     .setProtectedHeader({ alg: 'HS256' }).setSubject(p.sub).setIssuedAt().setExpirationTime(`${SESSION_TTL}s`).sign(secret());
 }
 
@@ -22,6 +22,6 @@ export async function verifySession(token: string | undefined): Promise<SessionP
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
     if (!payload.sub) return null;
-    return { sub: payload.sub, role: payload.role as SessionPayload['role'], name: String(payload.name ?? ''), email: String(payload.email ?? '') };
+    return { sub: payload.sub, role: payload.role as SessionPayload['role'], name: String(payload.name ?? ''), email: String(payload.email ?? ''), v: Number(payload.v ?? 0) };
   } catch { return null; }
 }

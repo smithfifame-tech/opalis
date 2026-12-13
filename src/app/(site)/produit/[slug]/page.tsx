@@ -1,3 +1,4 @@
+import { FlashCountdown } from '@/components/product/FlashCountdown';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -73,6 +74,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.sponsored && <span className="badge gap-1 bg-violet text-white"><Sparkles size={11} />À la une</span>}
             {p.promoPercent ? <span className="badge-solid">Promotion -{p.promoPercent} %</span> : p.badge && <span className="badge-ink">{p.badge}</span>}
           </div>
+          {p.promoPercent && p.promoEndsAt ? <FlashCountdown endsAt={p.promoEndsAt} percent={p.promoPercent} flash={p.flash} className="mt-4" /> : null}
           <h1 className="mt-5 text-display-md">{p.title}</h1>
           <p className="mt-3 text-lg text-neutral-600">{p.subtitle}</p>
           {p.sellerName && p.sellerSlug && (

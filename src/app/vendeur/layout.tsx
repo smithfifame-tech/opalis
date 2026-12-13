@@ -23,6 +23,7 @@ export default async function SellerLayout({ children }: { children: React.React
     { href: '/vendeur/messages', label: 'Messages clients', icon: 'MessageCircle', badge: unreadMessages },
     { href: '/vendeur/reseaux', label: 'Mes réseaux sociaux', icon: 'Megaphone' },
     { href: '/vendeur/boosts', label: 'Booster mes ventes', icon: 'Rocket' },
+    { href: '/vendeur/ventes-flash', label: 'Ventes flash', icon: 'Zap' },
     { href: '/vendeur/ventes', label: 'Ventes', icon: 'BarChart3' },
     { href: '/vendeur/portefeuille', label: 'Portefeuille', icon: 'Wallet' },
     { href: '/vendeur/boutique', label: 'Ma boutique', icon: 'Store' },

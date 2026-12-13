@@ -176,8 +176,13 @@ export async function runHealthScan(trigger: MonitorRun['trigger'] = 'admin') {
     } else if (n !== x.facebook_page_url) await s.update('sellers', { eq: { id: x.id } }, { facebook_page_url: n });
   }
   for (const p of products) {
-    if (p.type !== 'service' && !p.file_path)
-      await note({ kind: 'data', severity: 'high', source: 'scan', title: `Produit en vente sans fichier : ${p.title}`, path: `/produit/${p.slug}`, key: `nofile|${p.id}`, message: 'Un acheteur paierait sans pouvoir ouvrir son contenu. Ajoutez le fichier ou mettez le produit en brouillon.', detail: { repair: { action: 'unpublish_product', target: p.id, label: 'Mettre le produit en brouillon' } } });
+    if (p.type !== 'service' && !p.file_path) {
+      // Deuxième détection consécutive : retiré de la vente avant qu'un client ne paie pour rien.
+      if (await confirmedBroken(`nofile|${p.id}`)) {
+        const msg = await (await import('./monitor-repairs')).runRepair({ action: 'unpublish_product', target: p.id, label: '' }).catch((e) => (e as Error).message);
+        await note({ kind: 'data', severity: 'high', source: 'scan', title: `Produit en vente sans fichier : ${p.title}`, path: `/produit/${p.slug}`, key: `nofile|${p.id}`, message: 'Un acheteur aurait payé sans pouvoir ouvrir son contenu.', status: 'auto_fixed', resolution: msg });
+      } else await note({ kind: 'data', severity: 'high', source: 'scan', title: `Produit en vente sans fichier : ${p.title}`, path: `/produit/${p.slug}`, key: `nofile|${p.id}`, message: 'Un acheteur paierait sans pouvoir ouvrir son contenu. S’il manque toujours au prochain contrôle, le produit sera mis en brouillon automatiquement.', detail: { repair: { action: 'unpublish_product', target: p.id, label: 'Mettre le produit en brouillon' } } });
+    }
     if (!p.description || p.description.length < 60)
       await note({ kind: 'improvement', severity: 'low', source: 'scan', title: `Description trop courte : ${p.title}`, path: `/produit/${p.slug}`, key: `desc|${p.id}`, message: 'Une description détaillée (bénéfices, contenu, public visé) augmente nettement les ventes.' });
     if ((p.views ?? 0) >= 150 && p.sales_count === 0)
@@ -189,6 +194,9 @@ export async function runHealthScan(trigger: MonitorRun['trigger'] = 'admin') {
 
   // 3 bis. Contrôles approfondis : configuration, paiements, accès clients, notes, abonnements, retraits, réseaux sociaux
   await (await import('./monitor-repairs')).deepChecks(note).catch((e) => recordIssue({ kind: 'server_error', severity: 'medium', source: 'server', title: 'Contrôles approfondis interrompus', message: String((e as Error).message ?? e), key: 'deepchecks-error' }));
+
+  // 3 ter. Audit de sécurité (comptes, attaques, paiements, retraits, fichiers, arnaques)
+  await (await import('./security-audit')).securityAudit(note).catch((e) => recordIssue({ kind: 'server_error', severity: 'medium', source: 'server', title: 'Audit de sécurité interrompu', message: String((e as Error).message ?? e), key: 'security-audit-error' }));
 
   // 4. Ce que ce diagnostic ne revoit plus est marqué « corrigé »
   const { rows: openScan } = await s.list('site_issues', { eq: { status: 'open', source: 'scan' }, limit: 500 });
@@ -216,8 +224,9 @@ const CONTEXT = `Site : OPALIS, place de marché de produits numériques (ebooks
 Stack : Next.js 15 (App Router) + React 19 + TypeScript + Tailwind, hébergé sur Vercel, base PostgreSQL Supabase, paiement Mobile Money SaaSPay.
 Dossiers : src/app/(site) pages publiques, src/app/vendeur espace vendeur, src/app/compte espace client, src/app/admin back-office, src/lib logique métier (payments.ts paiement SaaSPay, boosts.ts, social-pages.ts, marketplace.ts portefeuille vendeurs, emails.ts), src/components composants.
 Données : PostgreSQL (schéma opalis) accédé par src/lib/store (list/get/insert/update/remove).
-Réparations que l'administrateur peut déclencher en un clic depuis l'assistant : vérifier un paiement auprès de SaaSPay, rendre l'accès aux produits d'une commande payée, mettre un produit sans fichier en brouillon, recalculer une note, clôturer un abonnement Pro expiré, retirer un lien de réseau social invalide, retester une page.
-Règles absolues : ne jamais créditer un portefeuille ni confirmer un paiement sans confirmation de SaaSPay ; ne jamais déclencher de retrait.`;
+Réparations que l'administrateur peut déclencher en un clic depuis l'assistant : vérifier un paiement auprès de SaaSPay, rendre l'accès aux produits d'une commande payée, mettre un produit sans fichier en brouillon, recalculer une note, clôturer un abonnement Pro expiré, retirer un lien de réseau social invalide, retester une page, bloquer/débloquer une adresse IP, retenir/libérer un retrait, déconnecter un compte de tous ses appareils.
+Sécurité en place : double authentification (code à 6 chiffres) disponible pour tous les comptes, verrouillage 15 min après 6 mauvais mots de passe, blocage IP 24 h après 20 échecs/heure, alerte e-mail quand un administrateur se connecte depuis une nouvelle adresse, retraits suspects retenus automatiquement, en-têtes HTTPS stricts, base protégée par RLS. Page d'administration : /admin/securite. Contrôle complet automatique chaque nuit à minuit (heure du Bénin).
+Règles absolues : ne jamais créditer un portefeuille ni confirmer un paiement sans confirmation de SaaSPay ; ne jamais déclencher ni libérer un retrait de toi-même ; ne jamais demander ni afficher un mot de passe ou une clé secrète.`;
 
 function parseJsonArray(text: string): unknown[] {
   const m = text.match(/\[[\s\S]*\]/);
@@ -292,6 +301,7 @@ async function ruleBasedDiagnosis() {
     broken_image: ['L’image a été supprimée ou son adresse a changé.', 'Ré-envoyez l’image depuis l’espace vendeur ou le back-office.'],
     data: ['Incohérence dans les données du catalogue.', 'Utilisez le bouton de réparation s’il est proposé, sinon ouvrez l’élément concerné dans le back-office et complétez-le.'],
     config: ['Un réglage nécessaire au bon fonctionnement du site est absent ou incomplet.', '1. Ouvrez Vercel → projet opalis → Settings → Environment Variables (ou la page indiquée de l’administration).\n2. Ajoutez la valeur manquante.\n3. Redéployez le site pour qu’elle soit prise en compte.'],
+    security: ['Point de sécurité détecté par l’audit (compte, attaque, paiement, retrait, fichier ou contenu suspect).', '1. Lisez le détail : s’il y a un bouton de réparation (bloquer l’adresse, retenir le retrait, déconnecter le compte…), utilisez-le.\n2. Ouvrez Administration → Sécurité pour voir le journal des événements.\n3. En cas de doute sur un compte, déconnectez-le partout et demandez au titulaire d’activer la double authentification.'],
     payment: ['Une commande ou un paiement est dans un état inattendu (confirmation SaaSPay non reçue, accès non livré, retrait en attente).', '1. Utilisez le bouton de réparation proposé : il interroge SaaSPay et ne livre que si le paiement est confirmé.\n2. Pour un retrait, traitez-le dans Administration → Retraits.'],
   };
   const { rows } = await store().list('site_issues', { eq: { status: 'open' }, limit: 100 });
@@ -314,8 +324,14 @@ async function siteContext() {
     s.list('withdrawals', { in: { status: ['requested', 'processing'] }, limit: 50 }),
     healthScore(), (await import('./monitor-repairs')).configStatus(),
   ]);
+  const sec = await (await import('./security-audit')).securityScore();
+  const [{ count: fails24 }, { rows: blocks }] = await Promise.all([
+    s.list('security_events', { eq: { kind: 'login_fail' }, gte: { created_at: new Date(Date.now() - 86_400_000).toISOString() }, limit: 1 }),
+    s.list('ip_blocks', { limit: 50 }),
+  ]);
   return {
     sante: `${score}/100`,
+    securite: { score: `${sec.score}/100`, points_ouverts: sec.open.map((i) => `${i.severity} · ${i.title}`), echecs_connexion_24h: fails24, adresses_ip_bloquees: blocks.map((b) => `${b.ip} (${b.reason})`) },
     configuration: config.map((c) => `${c.ok ? 'OK' : 'À FAIRE'} · ${c.label} : ${c.detail}`),
     sept_derniers_jours: { commandes_payees: paid7, commandes_en_attente: pending7, paiements_echoues: failed7 },
     retraits_en_attente: wd.length,
@@ -378,4 +394,33 @@ export async function scanIfStale(hours = 6) {
   const { rows } = await store().list('monitor_runs', { order: { column: 'created_at', ascending: false }, limit: 1 });
   if (rows[0] && Date.now() - new Date(rows[0].created_at).getTime() < hours * 3_600_000) return null;
   return runHealthScan('auto');
+}
+
+/** Rapport de minuit : envoyé à chaque administrateur après le contrôle complet de la nuit. */
+export async function nightlyReport(run: MonitorRun) {
+  const s = store();
+  const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
+  const { securityScore } = await import('./security-audit');
+  const [sec, { rows: fixed }, { rows: open }, { count: blocked }] = await Promise.all([
+    securityScore(),
+    s.list('site_issues', { eq: { status: 'auto_fixed' }, gte: { last_seen: since }, limit: 200 }),
+    s.list('site_issues', { eq: { status: 'open' }, in: { severity: ['critical', 'high'] }, limit: 100 }),
+    s.list('ip_blocks', { limit: 1 }),
+  ]);
+  const title = `Rapport de minuit : santé ${run.health_score}/100, sécurité ${sec.score}/100`;
+  const body = [
+    fixed.length ? `${fixed.length} problème(s) corrigé(s) automatiquement cette nuit` : 'Aucune correction nécessaire',
+    open.length ? `${open.length} point(s) important(s) à traiter` : 'rien d’urgent à traiter',
+    blocked ? `${blocked} adresse(s) IP bloquée(s)` : null,
+  ].filter(Boolean).join(', ') + '.';
+  const { rows: admins } = await s.list('users', { in: { role: ['admin', 'superadmin'] }, limit: 20 });
+  for (const a of admins) await s.insert('notifications', { user_id: a.id, title, body, link: open.length ? '/admin/ia' : '/admin/securite', read: false }).catch(() => {});
+  const { sendSimpleEmail } = await import('./emails');
+  const { getSettings } = await import('./settings');
+  const to = process.env.ADMIN_NOTIFICATION_EMAIL || (await getSettings()).contact_email;
+  const lines = [
+    ...fixed.slice(0, 10).map((i) => `• [corrigé] ${i.title}${i.resolution ? ` : ${i.resolution}` : ''}`),
+    ...open.slice(0, 10).map((i) => `• [à traiter, ${i.severity}] ${i.title}`),
+  ].join('\n');
+  if (to) await sendSimpleEmail(to, `OPALIS — ${title}`, title, `${body}\n\n${lines || 'Le site fonctionne normalement.'}\n\n${run.summary}`, 'admin_nightly', { label: 'Ouvrir l’assistant', href: `${siteUrl()}/admin/ia` }).catch(() => {});
 }

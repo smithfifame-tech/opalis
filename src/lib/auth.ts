@@ -7,8 +7,8 @@ import { SESSION_COOKIE, SESSION_TTL, signSession, verifySession } from './sessi
 import type { User } from './types';
 import { HttpError, isEmail } from './security';
 
-export type PublicUser = Omit<User, 'password_hash'>;
-export const toPublic = ({ password_hash: _p, ...u }: User): PublicUser => u;
+export type PublicUser = Omit<User, 'password_hash' | 'totp_secret' | 'recovery_codes'>;
+export const toPublic = ({ password_hash: _p, totp_secret: _t, recovery_codes: _r, ...u }: User): PublicUser => u as PublicUser;
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -16,6 +16,8 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   if (!s) return null;
   const u = await store().get('users', s.sub);
   if (!u || u.status !== 'active') return null;
+  // Session révoquée (mot de passe changé, « déconnecter partout », alerte de sécurité)
+  if ((u.session_version ?? 0) !== (s.v ?? 0)) return null;
   return toPublic(u);
 }
 
@@ -34,7 +36,7 @@ export async function requireAdmin() {
 }
 
 async function startSession(u: User) {
-  const token = await signSession({ sub: u.id, role: u.role, name: u.name, email: u.email });
+  const token = await signSession({ sub: u.id, role: u.role, name: u.name, email: u.email, v: u.session_version ?? 0 });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_TTL,
   });
@@ -43,8 +45,14 @@ async function startSession(u: User) {
 
 export async function endSession() { (await cookies()).delete(SESSION_COOKIE); }
 
-export async function login(emailRaw: string, password: string) {
+export type LoginResult = { user: PublicUser; twofa?: false } | { twofa: true; user?: undefined };
+
+/** Connexion. Avec la double authentification, renvoie { twofa: true } tant que le code à 6 chiffres n'est pas fourni. */
+export async function login(emailRaw: string, password: string, ctx: { ip?: string; ua?: string; code?: string } = {}): Promise<LoginResult> {
   const email = emailRaw.trim().toLowerCase();
+  const ip = ctx.ip ?? 'local';
+  const { beforeLogin, afterLoginFail, afterLoginOk, logSecurity } = await import('./guard');
+  await beforeLogin(email, ip);
   let u = await store().findOne('users', { email });
   // Création de l'administrateur initial à partir des variables d'environnement
   if (!u && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD
@@ -54,18 +62,52 @@ export async function login(emailRaw: string, password: string) {
       status: 'active', newsletter: false, avatar_seed: 0, last_login_at: null,
     });
   }
-  if (!u || u.password_hash === '!' || !(await bcrypt.compare(password, u.password_hash))) throw new HttpError(401, 'E-mail ou mot de passe incorrect.');
+  if (!u || u.password_hash === '!' || !(await bcrypt.compare(password, u.password_hash))) {
+    await afterLoginFail(email, ip);
+    throw new HttpError(401, 'E-mail ou mot de passe incorrect.');
+  }
   if (u.status !== 'active') throw new HttpError(403, 'Ce compte est suspendu. Contactez le support.');
+  if (u.totp_enabled && u.totp_secret) {
+    const code = (ctx.code ?? '').trim();
+    if (!code) return { twofa: true };
+    const { verifyTotp, hashRecovery } = await import('./totp');
+    const { open } = await import('./secrets');
+    let ok = verifyTotp(open(u.totp_secret), code);
+    if (!ok && /[A-Za-z]/.test(code)) {
+      // Code de secours (usage unique)
+      const h = hashRecovery(code);
+      const left = (u.recovery_codes ?? []).filter((x) => x !== h);
+      if (left.length < (u.recovery_codes ?? []).length) {
+        ok = true;
+        await store().update('users', { eq: { id: u.id } }, { recovery_codes: left });
+        await logSecurity('twofa_recovery_used', { ip, email, userId: u.id, detail: { left: left.length } });
+      }
+    }
+    if (!ok) { await afterLoginFail(email, ip, '2fa'); throw new HttpError(401, 'Code de vérification incorrect ou expiré.'); }
+  }
   await startSession(u);
+  await afterLoginOk(u, ip, ctx.ua ?? '').catch((e) => console.error('[auth] afterLoginOk', e));
   await linkGuestPurchases(u);
-  return toPublic(u);
+  return { user: toPublic(u) };
 }
 
-export async function register(input: { name: string; email: string; password: string; newsletter?: boolean }) {
+/** Déconnecte toutes les sessions ouvertes d'un compte (sur tous les appareils). */
+export async function revokeSessions(userId: string, by = 'user') {
+  const u = await store().get('users', userId);
+  if (!u) return;
+  await store().update('users', { eq: { id: userId } }, { session_version: (u.session_version ?? 0) + 1 });
+  const { logSecurity } = await import('./guard');
+  await logSecurity('sessions_revoked', { userId, email: u.email, detail: { by } });
+}
+
+export async function register(input: { name: string; email: string; password: string; newsletter?: boolean }, ip = 'local') {
   const email = input.email.trim().toLowerCase();
   if (!isEmail(email)) throw new HttpError(422, 'Adresse e-mail invalide.');
   if (input.name.trim().length < 2) throw new HttpError(422, 'Indiquez votre nom.');
-  if (input.password.length < 8) throw new HttpError(422, 'Le mot de passe doit contenir au moins 8 caractères.');
+  const { passwordProblem, assertCanRegister, logSecurity } = await import('./guard');
+  const weak = passwordProblem(input.password, email, input.name);
+  if (weak) throw new HttpError(422, weak);
+  await assertCanRegister(ip);
   const existing = await store().findOne('users', { email });
   if (existing && existing.password_hash !== '!') throw new HttpError(409, 'Un compte existe déjà avec cette adresse.');
   const password_hash = await bcrypt.hash(input.password, 11);
@@ -75,6 +117,7 @@ export async function register(input: { name: string; email: string; password: s
         email, name: input.name.trim(), phone: null, password_hash, role: 'customer', status: 'active',
         newsletter: Boolean(input.newsletter), avatar_seed: Math.floor(Math.random() * 6), last_login_at: null,
       });
+  await logSecurity('register', { ip, email, userId: u.id });
   await startSession(u);
   await linkGuestPurchases(u);
   return toPublic(u);
@@ -101,8 +144,13 @@ async function linkGuestPurchases(u: User) {
 export async function changePassword(userId: string, current: string, next: string) {
   const u = await store().get('users', userId);
   if (!u || !(await bcrypt.compare(current, u.password_hash))) throw new HttpError(401, 'Mot de passe actuel incorrect.');
-  if (next.length < 8) throw new HttpError(422, 'Le nouveau mot de passe doit contenir au moins 8 caractères.');
-  await store().update('users', { eq: { id: userId } }, { password_hash: await bcrypt.hash(next, 11) });
+  const { passwordProblem, logSecurity } = await import('./guard');
+  const weak = passwordProblem(next, u.email, u.name);
+  if (weak) throw new HttpError(422, weak);
+  // Nouveau mot de passe = toutes les autres sessions sont fermées ; celle-ci est rouverte immédiatement.
+  const [fresh] = await store().update('users', { eq: { id: userId } }, { password_hash: await bcrypt.hash(next, 11), session_version: (u.session_version ?? 0) + 1 });
+  await logSecurity('password_changed', { userId, email: u.email });
+  if (fresh) await startSession(fresh);
 }
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 11);

@@ -1,3 +1,4 @@
+import { assertIpAllowed } from '@/lib/guard';
 import { handle, readJson, str } from '@/lib/api';
 import { store } from '@/lib/store';
 import { getCurrentUser } from '@/lib/auth';
@@ -7,6 +8,7 @@ import { getSettings } from '@/lib/settings';
 
 /** Formulaires publics : contact, demande de prestation, ouverture de ticket support. */
 export const POST = handle(async (req: Request) => {
+  await assertIpAllowed(req.headers);
   if (!rateLimit(`form:${clientIp(req.headers)}`, 6, 10 * 60_000)) throw new HttpError(429, 'Trop d’envois. Réessayez plus tard.');
   const b = await readJson<Record<string, unknown>>(req);
   if (str(b.website)) return { ok: true }; // pot de miel anti-robots

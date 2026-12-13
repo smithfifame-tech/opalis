@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3, BookText, Boxes, CreditCard, ExternalLink, FolderTree, Gift, HandCoins, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu,
-  Megaphone, Package, PlusSquare, Settings, ShieldCheck, ShoppingCart, Users, Video, Briefcase, X, Store, Banknote, Rocket, Sparkles,
+  Megaphone, Package, PlusSquare, Settings, ShieldAlert, ShieldCheck, ShoppingCart, Users, Video, Briefcase, X, Store, Banknote, Rocket, Sparkles,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
@@ -17,7 +17,7 @@ const GROUPS = [
   { title: 'Place de marché', items: [['/admin/vendeurs', 'Vendeurs', Store], ['/admin/retraits', 'Retraits vendeurs', Banknote], ['/admin/boosts', 'Boosts', Rocket]] },
   { title: 'Marketing', items: [['/admin/promotions', 'Promotions', Megaphone], ['/admin/coupons', 'Coupons', Gift], ['/admin/affiliations', 'Affiliations', HandCoins]] },
   { title: 'Relation client', items: [['/admin/support', 'Support', LifeBuoy], ['/admin/emails', 'E-mails', Mail]] },
-  { title: 'Système', items: [['/admin/ia', 'Assistant IA', Sparkles], ['/admin/paiements#configuration', 'Clé API SaaSPay', KeyRound], ['/admin/parametres', 'Paramètres', Settings], ['/admin/administrateurs', 'Administrateurs', ShieldCheck]] },
+  { title: 'Système', items: [['/admin/ia', 'Assistant IA', Sparkles], ['/admin/securite', 'Sécurité', ShieldAlert], ['/admin/paiements#configuration', 'Clé API SaaSPay', KeyRound], ['/admin/parametres', 'Paramètres', Settings], ['/admin/administrateurs', 'Administrateurs', ShieldCheck]] },
 ] as const;
 
 export function AdminShell({ user, badges, demo, children }: { user: { name: string; email: string; role: string }; badges: Record<string, number>; demo: boolean; children: React.ReactNode }) {

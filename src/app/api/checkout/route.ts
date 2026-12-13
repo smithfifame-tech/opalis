@@ -1,3 +1,4 @@
+import { assertIpAllowed } from '@/lib/guard';
 import { handle, readJson, str } from '@/lib/api';
 import { createOrder } from '@/lib/orders';
 import { initPayment } from '@/lib/payments';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 /** Crée la commande (prix recalculés côté serveur) puis ouvre la session de paiement. */
 export const POST = handle(async (req: Request) => {
+  await assertIpAllowed(req.headers);
   if (!rateLimit(`co:${clientIp(req.headers)}`, 8, 60_000)) throw new HttpError(429, 'Trop de tentatives. Patientez une minute.');
   const b = await readJson<Record<string, unknown>>(req);
   const user = await getCurrentUser();
