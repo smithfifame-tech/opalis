@@ -42,7 +42,7 @@ function Fan({ covers, base }: { covers: ProductView[]; base: string }) {
         const k = covers.length === 1 ? 1 : i;
         return (
           <Link key={p.id} href={`${base}/p/${p.slug}`} aria-label={p.title} style={{ ['--r' as string]: r[k] }}
-            className={`absolute block w-[46%] ${pos[k]}`}>
+            className={`absolute block ${covers.length === 1 ? 'left-[22%] top-0 w-[56%]' : `w-[46%] ${pos[k]}`}`}>
             <span className="block overflow-hidden rounded-sm shadow-[0_30px_60px_-20px_rgba(0,0,0,.55)] transition-transform duration-500 hover:-translate-y-3">
               <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="w-full" />
             </span>
@@ -112,7 +112,7 @@ export function SiteHero(props: Props) {
         <Deco d={tpl.deco} />
         <div className="container flex flex-col items-center py-20 text-center md:py-32">
           {badge}
-          <h1 className="tpl-title mt-6 max-w-4xl text-5xl md:text-7xl">{title}</h1>
+          <h1 className="tpl-title mt-6 max-w-4xl text-[clamp(2.6rem,8vw,5.5rem)]">{title}</h1>
           <p className="tpl-muted mt-6 max-w-2xl text-lg md:text-xl">{tagline}</p>
           <div className="mt-10 flex justify-center"><Ctas cta={cta} contactHref={contactHref} /></div>
           <Stats {...props} className="tpl-muted mt-10 justify-center" />
@@ -129,7 +129,7 @@ export function SiteHero(props: Props) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--line)] py-2.5 text-xs font-medium uppercase tracking-[0.14em]">
             <span>Édition {new Date().getFullYear()}</span><Stats {...props} className="!text-xs !gap-x-5" />
           </div>
-          <h1 className="tpl-title mt-8 text-5xl md:text-8xl">{title}</h1>
+          <h1 className="tpl-title mt-8 text-[clamp(2.8rem,9vw,7.5rem)]">{title}</h1>
           <div className="mt-10 grid gap-10 border-t border-[var(--line)] pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
               <p className="text-xl leading-relaxed md:text-2xl">{tagline}</p>
@@ -165,7 +165,7 @@ export function SiteHero(props: Props) {
           <div className="grid items-center gap-10 px-6 py-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:px-14 md:py-20">
             <div>
               <p className="text-sm font-semibold opacity-80">Vendeur certifié, paiement sécurisé</p>
-              <h1 className="tpl-title mt-4 text-5xl md:text-8xl">{title}</h1>
+              <h1 className="tpl-title mt-4 text-[clamp(2.6rem,7vw,6.5rem)]">{title}</h1>
               <p className="mt-6 max-w-xl text-lg opacity-90 md:text-xl">{tagline}</p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <a href="#produits" className="inline-flex h-12 items-center gap-2 rounded-[var(--btn-radius)] bg-[var(--on-brand)] px-6 font-semibold text-[var(--brand)] transition hover:opacity-90">{cta}<ArrowRight size={18} /></a>

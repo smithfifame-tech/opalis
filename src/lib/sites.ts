@@ -26,7 +26,9 @@ export interface SiteTheme {
 /** Texte lisible (blanc ou noir) sur la couleur choisie. */
 export function contrastOn(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111111' : '#FFFFFF';
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Le texte qui contraste le plus (rapport WCAG) avec la couleur.
+  return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF';
 }
 
 /** Variables CSS d'un modèle (utilisées par le site et par les aperçus de l'éditeur). */
