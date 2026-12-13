@@ -5,6 +5,14 @@ import { SESSION_COOKIE, verifySession } from './lib/session';
    Les pages revérifient côté serveur (rôle, statut du compte, droits sur le produit). */
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  // Mini-sites vendeurs : publics. « ?modele=… » affiche l'aperçu d'un modèle sans rien enregistrer.
+  if (pathname.startsWith('/s/')) {
+    const h = new Headers(req.headers);
+    h.delete('x-site-preview');
+    const m = req.nextUrl.searchParams.get('modele');
+    if (m && /^[a-z]{2,20}$/.test(m)) h.set('x-site-preview', m);
+    return NextResponse.next({ request: { headers: h } });
+  }
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
     const url = req.nextUrl.clone();
@@ -19,4 +27,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/compte/:path*', '/admin/:path*', '/lecteur/:path*'] };
+export const config = { matcher: ['/compte/:path*', '/admin/:path*', '/lecteur/:path*', '/s/:path*'] };

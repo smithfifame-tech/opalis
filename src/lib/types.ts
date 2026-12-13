@@ -63,7 +63,9 @@ export interface Seller {
   plan?: 'free' | 'pro'; pro_until?: string | null;
 }
 export interface SellerSite {
-  tagline?: string; color?: string; theme?: 'light' | 'dark'; font?: 'moderne' | 'elegant' | 'arrondi';
+  /** Modèle choisi (voir site-templates.ts). Couleur, fond et style d'écriture vides = ceux du modèle. */
+  template?: string;
+  tagline?: string; color?: string; theme?: 'light' | 'dark'; font?: 'moderne' | 'elegant' | 'arrondi' | 'affiche' | 'classique';
   about?: string; announcement?: string; whatsapp?: string; instagram?: string; tiktok?: string; email?: string;
   featured_product_id?: string | null; show_reviews?: boolean; hero_title?: string; cta_label?: string;
 }

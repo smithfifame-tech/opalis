@@ -32,13 +32,13 @@ export function ProductCover({ title, type, className = '', image }: { variant: 
   // Pas de couverture fournie : vraie photo choisie d'après le sujet, avec le titre composé par-dessus
   return (
     <span role="img" aria-label={`Couverture : ${title}`} style={{ containerType: 'inline-size' }}
-      className={`relative isolate block aspect-[3/4] overflow-hidden bg-[#1E0A3C] ${className}`}>
+      className={`relative isolate block aspect-[3/4] overflow-hidden bg-[var(--cover-ink,#1E0A3C)] ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={autoCoverPhoto(title, type)} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0A3C] via-[#1E0A3C]/55 to-[#1E0A3C]/5" />
+      <span aria-hidden className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(to top, var(--cover-ink,#1E0A3C), color-mix(in srgb, var(--cover-ink,#1E0A3C) 55%, transparent) 50%, color-mix(in srgb, var(--cover-ink,#1E0A3C) 5%, transparent))' }} />
       <span className="cover-text absolute inset-x-[7%] bottom-[7%] block">
-        <span className="block h-[3px] w-[14%] bg-violet-300" />
-        <span className="font-display mt-[0.4em] line-clamp-3 block text-[clamp(7px,10.5cqw,30px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white">{title}</span>
+        <span className="block h-[3px] w-[14%] bg-[var(--cover-accent,#C4B5FD)]" />
+        <span className="mt-[0.4em] line-clamp-3 block text-[clamp(7px,10.5cqw,30px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white" style={{ fontFamily: 'var(--cover-font, var(--font-display))' }}>{title}</span>
       </span>
     </span>
   );

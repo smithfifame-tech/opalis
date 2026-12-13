@@ -139,7 +139,7 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
                 <input id="phone" type="tel" inputMode="tel" className="input" autoComplete="tel" placeholder="+229 01 97 00 00 00" value={form.phone} onChange={(e) => set('phone', e.target.value)} aria-invalid={!!errors.phone} />
                 {errors.phone ? <p className="field-error">{errors.phone}</p> : <p className="field-hint">Vous validerez le paiement sur votre téléphone.</p>}</div>
               {mode === 'test' && <p className="mt-5 rounded-md border border-dashed border-violet-300 bg-white p-3 text-sm text-violet-deep"><strong>Mode test</strong> — vous serez redirigé vers une passerelle simulée. Aucun débit réel.</p>}
-              {mode === 'none' && <p className="mt-5 rounded-md bg-ink p-3 text-sm text-white">Le paiement en ligne est temporairement indisponible. Contactez le support.</p>}
+              {mode === 'none' && <p className="mt-5 rounded-md bg-ink p-3 text-sm text-white">Le paiement Mobile Money ouvre très bientôt. Revenez dans quelques instants ou écrivez-nous depuis la page Contact.</p>}
             </section>
 
             <section className="card p-6 md:p-8">

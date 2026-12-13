@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { formatPrice } from '@/lib/format';
 import { aiDesignSiteAction, aiReplyAction, aiWriteProductAction, applyProductDraftAction, applySiteDraftAction, subscribeProAction } from '@/app/vendeur/site-actions';
 import type { ProductDraft, SiteDraft } from '@/lib/seller-ai';
+import { findTemplate } from '@/lib/site-templates';
 
 /* Outils de l'offre Pro : l'IA propose, le vendeur relit puis applique. */
 
@@ -32,7 +33,7 @@ export function SiteDesigner() {
       <button type="button" onClick={generate} disabled={busy} className="btn-violet btn-sm">{busy && !draft ? <Spinner size={14} /> : <Wand2 size={15} />}Proposer mon site</button>
       {draft && (
         <div className="rounded-lg border border-violet-200 bg-white p-4 text-sm">
-          <div className="mb-3 flex items-center gap-2"><span className="h-6 w-6 rounded-full" style={{ background: draft.color }} /><span className="text-xs text-neutral-500">{draft.theme === 'dark' ? 'Fond sombre' : 'Fond clair'}</span></div>
+          <div className="mb-3 flex items-center gap-2"><span className="h-6 w-6 rounded-full" style={{ background: draft.color }} /><span className="text-xs text-neutral-500">{draft.theme === 'dark' ? 'Fond sombre' : 'Fond clair'}{draft.template ? ` · modèle « ${findTemplate(draft.template)?.name ?? draft.template} »` : ''}</span></div>
           <p className="text-lg font-semibold">{draft.hero_title}</p>
           <p className="text-neutral-600">{draft.tagline}</p>
           {draft.announcement && <p className="mt-2 rounded px-2 py-1 text-xs font-medium text-white" style={{ background: draft.color }}>{draft.announcement}</p>}

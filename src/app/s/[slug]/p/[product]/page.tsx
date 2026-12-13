@@ -7,7 +7,7 @@ import { FavoriteButton } from '@/components/engage/FavoriteButton';
 import { PreviewButton } from '@/components/engage/PreviewButton';
 import { AddToCartButton, BuyNowButton } from '@/components/cart/CartButtons';
 import { cartPayload } from '@/components/product/ProductCard';
-import { SiteProductCard } from '@/components/site/SiteProductCard';
+import { SiteProductCard, gridFor } from '@/components/site/SiteProductCard';
 import { Accordion } from '@/components/ui/Interactive';
 import { getSellerBySlug } from '@/lib/marketplace';
 import { decorate, getReviews } from '@/lib/catalog';
@@ -42,10 +42,9 @@ export default async function SellerSiteProduct({ params }: { params: Promise<{ 
   if (!d) notFound();
   const { seller, p } = d;
   const t = siteTheme(seller);
-  const dark = t.theme === 'dark';
   const base = sitePath(seller.slug);
-  const muted = dark ? 'text-white/65' : 'text-neutral-600';
-  const card = dark ? 'border-white/10 bg-white/5' : 'border-neutral-200 bg-white';
+  const muted = 'tpl-muted';
+  const card = 'tpl-card';
   const [reviews, { rows: others }] = await Promise.all([
     getReviews(p.id),
     store().list('products', { eq: { seller_id: seller.id, status: 'published' }, neq: { id: p.id }, order: { column: 'sales_count', ascending: false }, limit: 4 }),
@@ -59,57 +58,57 @@ export default async function SellerSiteProduct({ params }: { params: Promise<{ 
       <Link href={`${base}#produits`} className="inline-flex items-center gap-2 text-sm opacity-70 hover:opacity-100"><ArrowLeft size={16} />Tous les produits</Link>
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div className="relative">
-          <div className="rounded-2xl bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] p-8 md:p-12">
+          <div className="rounded-[var(--radius)] bg-[var(--soft)] p-8 md:p-12">
             <div className="mx-auto w-full max-w-sm overflow-hidden rounded-sm shadow-lift"><ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="w-full" /></div>
           </div>
           {p.preview_path && <div className="mt-4 flex justify-center"><PreviewButton productId={p.id} title={p.title} type={p.type} poster={coverSrc(p)} /></div>}
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start">
           <span className="inline-block rounded-full bg-[var(--brand)] px-3 py-1 text-xs font-semibold text-[var(--on-brand)]">{typeLabel[p.type]}</span>
-          <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight md:text-4xl">{p.title}</h1>
+          <h1 className="tpl-title mt-4 text-3xl md:text-5xl">{p.title}</h1>
           <p className={`mt-3 text-lg ${muted}`}>{p.subtitle}</p>
-          {p.reviews_count > 0 && <p className="mt-3 text-sm"><span className="text-[var(--brand)]">★</span> {p.rating.toFixed(1)} / 5 · {p.reviews_count} avis</p>}
-          <div className={`mt-7 rounded-xl border p-6 ${card}`}>
+          {p.reviews_count > 0 && <p className="mt-3 text-sm"><span className="text-[var(--brand)]">★</span> {p.rating.toFixed(1)} / 5 ({p.reviews_count} avis)</p>}
+          <div className={`mt-7 p-6 ${card}`}>
             <div className="flex items-end gap-3"><span className="text-3xl font-semibold tabular">{formatPrice(p.finalPrice)}</span>{p.compareAt && <span className="pb-1 line-through opacity-50">{formatPrice(p.compareAt)}</span>}</div>
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              <BuyNowButton product={cartPayload(p)} className="!bg-[var(--brand)] !text-[var(--on-brand)] hover:opacity-90" />
-              <AddToCartButton product={cartPayload(p)} className={dark ? '!border-white/30 !text-white' : ''} />
+              <BuyNowButton product={cartPayload(p)} className="!rounded-[var(--btn-radius)] !bg-[var(--brand)] !text-[var(--on-brand)] hover:brightness-110" />
+              <AddToCartButton product={cartPayload(p)} className={`!rounded-[var(--btn-radius)] !border-[var(--line)] !bg-transparent !text-[var(--ink)]`} />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <FavoriteButton variant="button" className="!h-10 !px-4 !text-sm" product={{ id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) }} />
               <Link href={contactHref} className="inline-flex items-center gap-2 text-sm underline opacity-80 hover:opacity-100"><MessageCircle size={15} />Poser une question</Link>
             </div>
-            <ul className={`mt-5 space-y-2 border-t pt-5 text-sm ${muted} ${dark ? 'border-white/10' : 'border-neutral-200'}`}>
+            <ul className={`mt-5 space-y-2 border-t border-[var(--line)] pt-5 text-sm ${muted}`}>
               <li className="flex gap-2"><Lock size={16} className="shrink-0 text-[var(--brand)]" />Paiement Mobile Money sécurisé</li>
               <li className="flex gap-2"><Zap size={16} className="shrink-0 text-[var(--brand)]" />Accès immédiat après paiement</li>
               <li className="flex gap-2"><BadgeCheck size={16} className="shrink-0 text-[var(--brand)]" />Vendeur certifié par OPALIS</li>
             </ul>
           </div>
-          {specs.length > 0 && <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">{specs.map(([k, v]) => <div key={k} className={`rounded-lg border p-3 ${card}`}><dt className="opacity-60">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>}
+          {specs.length > 0 && <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">{specs.map(([k, v]) => <div key={k} className={`p-3 ${card}`}><dt className="opacity-60">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>}
         </div>
       </div>
 
       <section className="mt-16 max-w-3xl">
-        <h2 className="text-2xl font-semibold">Description</h2>
+        <h2 className="tpl-title text-2xl md:text-3xl">Description</h2>
         <div className={`mt-4 space-y-4 whitespace-pre-line text-[17px] leading-relaxed ${muted}`}>{p.description}</div>
-        {p.features.length > 0 && <ul className="mt-8 grid gap-3 sm:grid-cols-2">{p.features.map((f) => <li key={f} className={`flex gap-3 rounded-lg border p-4 text-sm ${card}`}><Check size={18} className="shrink-0 text-[var(--brand)]" />{f}</li>)}</ul>}
+        {p.features.length > 0 && <ul className="mt-8 grid gap-3 sm:grid-cols-2">{p.features.map((f) => <li key={f} className={`flex gap-3 p-4 text-sm ${card}`}><Check size={18} className="shrink-0 text-[var(--brand)]" />{f}</li>)}</ul>}
         {p.includes.length > 0 && <><h3 className="mt-10 text-xl font-semibold">Ce qui est inclus</h3><ul className="mt-4 space-y-2">{p.includes.map((i) => <li key={i} className="flex gap-3"><BadgeCheck size={18} className="shrink-0 text-[var(--brand)]" />{i}</li>)}</ul></>}
         {p.faq.length > 0 && <><h3 className="mt-10 text-xl font-semibold">Questions fréquentes</h3><div className="mt-4"><Accordion items={p.faq.map((f) => ({ q: f.q, a: f.a }))} /></div></>}
       </section>
 
       {reviews.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-2xl font-semibold">Avis clients</h2>
+          <h2 className="tpl-title text-2xl md:text-3xl">Avis clients</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">{reviews.slice(0, 6).map((r) => (
-            <figure key={r.id} className={`rounded-xl border p-5 ${card}`}><p className="text-[var(--brand)]">{'★'.repeat(Math.round(r.rating))}</p>{r.title && <p className="mt-2 font-semibold">{r.title}</p>}<blockquote className={`mt-1 text-sm ${muted}`}>{r.body}</blockquote><figcaption className="mt-3 text-sm font-medium">{r.author}</figcaption></figure>
+            <figure key={r.id} className={`p-5 ${card}`}><p className="text-[var(--brand)]">{'★'.repeat(Math.round(r.rating))}</p>{r.title && <p className="mt-2 font-semibold">{r.title}</p>}<blockquote className={`mt-1 text-sm ${muted}`}>{r.body}</blockquote><figcaption className="mt-3 text-sm font-medium">{r.author}</figcaption></figure>
           ))}</div>
         </section>
       )}
 
       {more.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-2xl font-semibold">Vous aimerez aussi</h2>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{more.map((x) => <SiteProductCard key={x.id} p={x} base={base} dark={dark} />)}</div>
+          <h2 className="tpl-title text-2xl md:text-3xl">Vous aimerez aussi</h2>
+          <div className={`mt-6 ${gridFor(t.tpl.cards)}`}>{more.map((x) => <SiteProductCard key={x.id} p={x} base={base} variant={t.tpl.cards} />)}</div>
         </section>
       )}
     </div>

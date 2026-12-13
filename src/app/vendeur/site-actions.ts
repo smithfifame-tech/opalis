@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireSeller } from '@/lib/marketplace';
 import { store } from '@/lib/store';
 import { cleanSite, sitePath } from '@/lib/sites';
+import { isPro } from '@/lib/pro';
 import type { ProductDraft, SiteDraft } from '@/lib/seller-ai';
 
 type R = { ok?: boolean; error?: string; message?: string } | null;
@@ -12,7 +13,7 @@ const fail = (e: unknown): { error: string } => ({ error: (e as Error).message |
 export async function saveSiteAction(_: R, fd: FormData): Promise<R> {
   const { seller } = await requireSeller();
   const input: Record<string, unknown> = {};
-  for (const k of ['tagline', 'hero_title', 'cta_label', 'about', 'announcement', 'color', 'theme', 'font', 'whatsapp', 'instagram', 'tiktok', 'email', 'featured_product_id']) {
+  for (const k of ['template', 'tagline', 'hero_title', 'cta_label', 'about', 'announcement', 'color', 'theme', 'font', 'whatsapp', 'instagram', 'tiktok', 'email', 'featured_product_id']) {
     const v = fd.get(k); if (typeof v === 'string') input[k] = v;
   }
   input.show_reviews = fd.get('show_reviews') === 'on';
@@ -24,7 +25,8 @@ export async function saveSiteAction(_: R, fd: FormData): Promise<R> {
   }
   const name = String(fd.get('shop_name') ?? '').trim().slice(0, 60);
   if (name && name.length < 3) return { error: 'Le nom du site doit contenir au moins 3 caractères.' };
-  const site = cleanSite(input, seller.site ?? {});
+  let site;
+  try { site = cleanSite(input, seller.site ?? {}, { pro: isPro(seller) }); } catch (e) { return fail(e); }
   await store().update('sellers', { eq: { id: seller.id } }, { site, ...(name && name !== seller.shop_name ? { shop_name: name } : {}) });
   revalidatePath(sitePath(seller.slug), 'layout'); revalidatePath('/vendeur', 'layout'); revalidatePath(`/vendeurs/${seller.slug}`);
   return { ok: true, message: 'Votre site est à jour.' };
@@ -59,7 +61,11 @@ export async function applySiteDraftAction(draft: SiteDraft): Promise<R> {
   const { seller } = await requireSeller();
   const { assertPro } = await import('@/lib/seller-ai');
   try { assertPro(seller); } catch (e) { return fail(e); }
-  const site = cleanSite({ ...draft } as unknown as Record<string, unknown>, seller.site ?? {});
+  const d = draft as Partial<SiteDraft>;
+  const input: Record<string, unknown> = {};
+  for (const k of ['hero_title', 'tagline', 'about', 'announcement', 'cta_label', 'color', 'theme', 'template'] as const) if (typeof d[k] === 'string') input[k] = d[k];
+  let site;
+  try { site = cleanSite(input, seller.site ?? {}, { pro: true }); } catch (e) { return fail(e); }
   await store().update('sellers', { eq: { id: seller.id } }, { site });
   revalidatePath(sitePath(seller.slug), 'layout'); revalidatePath('/vendeur/site');
   return { ok: true, message: 'Le site proposé par l’IA est en ligne.' };

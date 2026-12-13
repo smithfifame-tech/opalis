@@ -139,3 +139,29 @@
   .opl-marquee-rev { animation: opl-marquee-rev 46s linear infinite; }
   .opl-marquee-wrap:hover .opl-marquee-rev { animation-play-state: paused; }
 }
+
+/* ── Mini-sites vendeurs : modèles (variables posées par le layout /s/[slug]) ── */
+.tpl { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+.tpl-title { font-family: var(--font-title); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; text-wrap: balance; }
+.tpl-muted { color: var(--muted); }
+.tpl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.tpl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3rem; padding: 0 1.5rem; border-radius: var(--btn-radius); font-weight: 600; background: var(--brand); color: var(--on-brand); transition: filter .2s, transform .2s; }
+.tpl-btn:hover { filter: brightness(1.08); }
+.tpl-btn:active { transform: translateY(1px); }
+.tpl-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3rem; padding: 0 1.4rem; border-radius: var(--btn-radius); font-weight: 600; border: 1px solid currentColor; transition: background .2s; }
+.tpl-btn-ghost:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.tpl-chip { border: 1px solid var(--line); border-radius: 999px; padding: .4rem 1rem; font-size: .875rem; transition: border-color .2s, background .2s; }
+.tpl-chip:hover { border-color: var(--brand); }
+.tpl-chip[aria-current='true'] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.tpl-rule { border-color: var(--line); }
+.tpl-deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.tpl-deco-grid { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 75%); opacity: .8; }
+.tpl-deco-dots { background-image: radial-gradient(color-mix(in srgb, var(--brand) 35%, transparent) 1.6px, transparent 1.7px); background-size: 22px 22px; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+.tpl-deco-glow { background: radial-gradient(60% 55% at 50% 0%, color-mix(in srgb, var(--brand) 45%, transparent), transparent 70%), radial-gradient(35% 40% at 85% 60%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%); }
+.tpl-deco-stripes { background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--brand) 14%, transparent) 0 14px, transparent 14px 34px); mask-image: linear-gradient(90deg, transparent 40%, #000); }
+.tpl-deco-arcs { background: radial-gradient(circle at 100% 0%, transparent 38%, color-mix(in srgb, var(--brand) 25%, transparent) 38.3%, transparent 39%, transparent 52%, color-mix(in srgb, var(--brand) 18%, transparent) 52.3%, transparent 53%); }
+@keyframes tpl-fan { from { opacity: 0; transform: translateY(24px) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
+.tpl-fan > * { animation: tpl-fan .8s cubic-bezier(.2,.7,.2,1) both; }
+.tpl-fan > *:nth-child(2) { animation-delay: .12s; }
+.tpl-fan > *:nth-child(3) { animation-delay: .24s; }
+@media (prefers-reduced-motion: reduce) { .tpl-fan > * { animation: none; } }

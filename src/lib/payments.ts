@@ -46,7 +46,8 @@ export const saspayConfigured = async () => isSaspayReady(await saspayConfig());
 
 export async function getPaymentMode(): Promise<PaymentMode> {
   if (await saspayConfigured()) return 'saspay';
-  if (process.env.PAYMENT_TEST_MODE === 'off') return 'none';
+  // Site en ligne : jamais de paiement simulé. Sans SaaSPay configuré, le paiement est simplement fermé.
+  if (process.env.VERCEL_ENV === 'production' || process.env.PAYMENT_TEST_MODE === 'off') return 'none';
   return (await getSettings()).payments_test_mode ? 'test' : 'none';
 }
 

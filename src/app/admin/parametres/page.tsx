@@ -46,7 +46,9 @@ export default async function SettingsAdmin() {
             </section>
             <section id="paiement" className="card scroll-mt-24 space-y-4 p-6">
               <h2 className="font-semibold">Paiement</h2>
-              <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="payments_test_mode" defaultChecked={s.payments_test_mode} className="mt-0.5 h-4 w-4 accent-violet" /><span>Autoriser le <strong>mode test</strong> tant que SaaSPay n’est pas configuré (passerelle simulée, aucun encaissement).</span></label>
+              {process.env.VERCEL_ENV === 'production'
+                ? <p className="text-sm text-neutral-600">Site en ligne : <strong>paiements réels uniquement</strong>. Le mode test est désactivé ; sans clé SaaSPay, le paiement reste fermé.</p>
+                : <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="payments_test_mode" defaultChecked={s.payments_test_mode} className="mt-0.5 h-4 w-4 accent-violet" /><span>Autoriser le <strong>mode test</strong> (environnement de développement uniquement, aucun encaissement).</span></label>}
             </section>
           </AdminForm>) },
         { label: 'Intégrations', content: (

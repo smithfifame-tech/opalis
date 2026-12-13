@@ -3,6 +3,7 @@ import { askClaude, parseJsonObject } from './ai';
 import { store } from './store';
 import { isPro } from './pro';
 import { SITE_COLORS, isHex } from './sites';
+import { SITE_TEMPLATES, findTemplate } from './site-templates';
 import type { Seller } from './types';
 
 /* Assistant IA des vendeurs Pro : il écrit à la place du vendeur, le vendeur relit et applique. */
@@ -15,7 +16,7 @@ export function assertPro(seller: Seller) {
   if (!isPro(seller)) throw new Error('Fonction réservée à l’offre Pro. Activez-la dans « Offre Pro ».');
 }
 
-export interface SiteDraft { hero_title: string; tagline: string; about: string; announcement: string; cta_label: string; color: string; theme: 'light' | 'dark' }
+export interface SiteDraft { hero_title: string; tagline: string; about: string; announcement: string; cta_label: string; color: string; theme: 'light' | 'dark'; template?: string }
 
 /** Crée le contenu et le style du mini-site à partir d'une courte description. */
 export async function aiDesignSite(seller: Seller, brief: string): Promise<SiteDraft> {
@@ -27,13 +28,14 @@ Produits : ${rows.map((p) => `${p.title} (${p.type}, ${p.price} FCFA)`).join(' ;
 Ce que le vendeur veut : ${brief.slice(0, 800) || 'un site professionnel qui inspire confiance et donne envie d’acheter'}.
 
 Conçois son mini-site de vente. Réponds UNIQUEMENT par un objet JSON :
-{"hero_title":"titre d'accroche (max 60 caractères)","tagline":"sous-titre (max 110)","about":"texte « À propos » de 3 courts paragraphes séparés par \\n\\n","announcement":"bandeau d'annonce court (max 100) ou chaîne vide","cta_label":"texte du bouton principal (max 25)","color":"une couleur parmi ${SITE_COLORS.map((c) => c.hex).join(', ')}","theme":"light ou dark"}`, 1500, SYSTEM);
+{"hero_title":"titre d'accroche (max 60 caractères)","tagline":"sous-titre (max 110)","about":"texte « À propos » de 3 courts paragraphes séparés par \\n\\n","announcement":"bandeau d'annonce court (max 100) ou chaîne vide","cta_label":"texte du bouton principal (max 25)","template":"l'identifiant du modèle le plus adapté parmi : ${SITE_TEMPLATES.map((t) => `${t.id} (${t.pitch})`).join(' ; ')}","color":"une couleur parmi ${SITE_COLORS.map((c) => c.hex).join(', ')}","theme":"light ou dark"}`, 1500, SYSTEM);
   const d = parseJsonObject<Partial<SiteDraft>>(text);
   if (!d) throw new Error('L’IA n’a pas pu proposer de site. Réessayez.');
   return {
     hero_title: String(d.hero_title ?? '').slice(0, 80), tagline: String(d.tagline ?? '').slice(0, 120), about: String(d.about ?? '').slice(0, 3000),
     announcement: String(d.announcement ?? '').slice(0, 140), cta_label: String(d.cta_label ?? 'Voir les produits').slice(0, 30),
     color: isHex(d.color) ? d.color : '#6428C8', theme: d.theme === 'dark' ? 'dark' : 'light',
+    template: findTemplate(d.template)?.id ?? 'atelier',
   };
 }
 
