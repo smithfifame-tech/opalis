@@ -24,7 +24,6 @@ function Pattern({ n, t }: { n: number; t: Theme }) {
   }
 }
 
-const label: Record<string, string> = { ebook: 'Ebook', course: 'Formation', document: 'Document', service: 'Service' };
 const UPPER: Record<string, string> = { ebook: 'EBOOK', course: 'FORMATION', document: 'DOCUMENT', service: 'SERVICE' };
 
 export function ProductCover({ title, type, className = '', image }: { variant: number; title: string; type: string; className?: string; image?: string | null }) {
@@ -37,7 +36,6 @@ export function ProductCover({ title, type, className = '', image }: { variant: 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={autoCoverPhoto(title, type)} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0A3C] via-[#1E0A3C]/55 to-[#1E0A3C]/5" />
-      <span className="cover-text absolute left-[7%] top-[6%] rounded-full bg-white/90 px-[0.6em] py-[0.25em] text-[clamp(5px,4.2cqw,12px)] font-semibold tracking-wide text-[#351269]">{label[type] ?? 'OPALIS'}</span>
       <span className="cover-text absolute inset-x-[7%] bottom-[7%] block">
         <span className="block h-[3px] w-[14%] bg-violet-300" />
         <span className="font-display mt-[0.4em] line-clamp-3 block text-[clamp(7px,10.5cqw,30px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white">{title}</span>

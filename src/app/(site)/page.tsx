@@ -64,7 +64,7 @@ export default async function HomePage() {
         <div className="container grid items-center gap-14 pb-14 pt-32 md:py-28 lg:grid-cols-[1.3fr_0.7fr]">
           <div className="max-w-2xl">
             <p className="opl-rise inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm text-white/85 ring-1 ring-white/15 backdrop-blur"><Globe2 size={15} />Pour les entrepreneurs d’Afrique</p>
-            <h1 className="font-display mt-6 text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] text-white sm:text-6xl lg:text-[80px]">
+            <h1 className="font-display mt-6 text-[44px] font-semibold leading-[0.98] tracking-[-0.035em] text-white sm:text-6xl lg:text-[72px] xl:text-[80px]">
               <span className="opl-rise block" style={{ animationDelay: '120ms' }}>Vendez,</span>
               <span className="opl-rise block" style={{ animationDelay: '240ms' }}>faites-vous connaître,</span>
               <span className="opl-rise block" style={{ animationDelay: '360ms' }}>encaissez.</span>
@@ -88,10 +88,10 @@ export default async function HomePage() {
             <div className="opl-float rounded-[28px] bg-white/10 p-5 shadow-[0_40px_90px_-30px_rgba(0,0,0,.7)] ring-1 ring-white/20 backdrop-blur-xl">
               <p className="flex items-center gap-2 px-1 text-sm font-medium text-white/80"><Rocket size={15} className="text-violet-200" />Pages à découvrir</p>
               <ul className="mt-4 space-y-2.5">
-                {(['facebook', 'instagram', 'tiktok', 'youtube'] as const).map((k) => (
+                {([['facebook', 'Votre page Facebook'], ['instagram', 'Votre compte Instagram'], ['tiktok', 'Votre compte TikTok'], ['youtube', 'Votre chaîne YouTube']] as const).map(([k, title]) => (
                   <li key={k} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-ink">
                     <NetworkLogo network={k} size={40} />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">Votre {networkInfo(k)!.what.toLowerCase()}</span><span className="block text-xs text-neutral-500">Mise en avant sur OPALIS</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{title}</span><span className="block text-xs text-neutral-500">Mise en avant sur OPALIS</span></span>
                     <span className="rounded-full bg-[#1E0A3C] px-3 py-1 text-xs font-medium text-white">Suivre</span>
                   </li>
                 ))}
