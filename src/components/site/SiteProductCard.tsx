@@ -22,7 +22,7 @@ export function SiteProductCard({ p, base, variant = 'shelf' }: { p: ProductView
   const fav = <FavoriteButton product={{ id: p.id, slug: p.slug, title: p.title, type: p.type, price: p.finalPrice, coverVariant: p.cover_variant, coverImage: coverSrc(p) }} className="absolute right-3 top-3 z-10" />;
   const cover = (cls: string) => <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className={cls} />;
   const price = (cls = 'text-lg') => (
-    <span className={`font-semibold tabular ${cls}`}>{formatPrice(p.finalPrice)}{p.compareAt ? <span className="ml-2 text-sm font-normal line-through opacity-50">{formatPrice(p.compareAt)}</span> : null}</span>
+    <span className={`inline-flex flex-wrap items-baseline gap-x-2 font-semibold tabular ${cls}`}><span className="whitespace-nowrap">{formatPrice(p.finalPrice)}</span>{p.compareAt ? <span className="whitespace-nowrap text-sm font-normal line-through opacity-50">{formatPrice(p.compareAt)}</span> : null}</span>
   );
   const buy = (cls = '') => <AddToCartButton product={cartPayload(p)} compact label="Acheter" className={`!rounded-[var(--btn-radius)] !bg-[var(--brand)] !text-[var(--on-brand)] hover:brightness-110 ${cls}`} />;
   const metaLine = meta[1] ? <span className="inline-flex items-center gap-1 text-xs opacity-60"><Icon size={13} />{meta[1] as string}</span> : null;

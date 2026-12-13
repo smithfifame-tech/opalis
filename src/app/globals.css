@@ -142,7 +142,8 @@
 
 /* ── Mini-sites vendeurs : modèles (variables posées par le layout /s/[slug]) ── */
 .tpl { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
-.tpl-title { font-family: var(--font-title); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; text-wrap: balance; }
+.tpl :is(h1, h2, h3, h4) { color: inherit; }
+.tpl-title { font-family: var(--font-title); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; text-wrap: balance; overflow-wrap: break-word; }
 .tpl-muted { color: var(--muted); }
 .tpl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .tpl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3rem; padding: 0 1.5rem; border-radius: var(--btn-radius); font-weight: 600; background: var(--brand); color: var(--on-brand); transition: filter .2s, transform .2s; }

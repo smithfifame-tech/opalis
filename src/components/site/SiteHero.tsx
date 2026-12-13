@@ -35,15 +35,20 @@ const Img = ({ src, className }: { src: string; className: string }) => <img src
 
 function Fan({ covers, base }: { covers: ProductView[]; base: string }) {
   const r = ['-9deg', '0deg', '9deg'];
-  const pos = ['left-0 top-10', 'left-1/2 top-0 -translate-x-1/2 z-10', 'right-0 top-10'];
+  const pos = ['left-0 top-10', 'left-[27%] top-0 z-10', 'left-[54%] top-10'];
   return (
     <div className="tpl-fan relative mx-auto h-[340px] w-full max-w-[460px] md:h-[420px]">
-      {covers.slice(0, 3).map((p, i) => (
-        <Link key={p.id} href={`${base}/p/${p.slug}`} aria-label={p.title} style={{ ['--r' as string]: r[covers.length === 1 ? 1 : i] }}
-          className={`absolute w-[46%] overflow-hidden rounded-sm shadow-[0_30px_60px_-20px_rgba(0,0,0,.55)] transition-transform duration-500 hover:!-translate-y-3 ${covers.length === 1 ? pos[1] : pos[i]}`}>
-          <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="w-full" />
-        </Link>
-      ))}
+      {covers.slice(0, 3).map((p, i) => {
+        const k = covers.length === 1 ? 1 : i;
+        return (
+          <Link key={p.id} href={`${base}/p/${p.slug}`} aria-label={p.title} style={{ ['--r' as string]: r[k] }}
+            className={`absolute block w-[46%] ${pos[k]}`}>
+            <span className="block overflow-hidden rounded-sm shadow-[0_30px_60px_-20px_rgba(0,0,0,.55)] transition-transform duration-500 hover:-translate-y-3">
+              <ProductCover variant={p.cover_variant} image={coverSrc(p)} title={p.title} type={p.type} className="w-full" />
+            </span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -77,7 +82,7 @@ export function SiteHero(props: Props) {
     return (
       <section className="relative isolate overflow-hidden">
         <Deco d={tpl.deco} />
-        <div className="container grid items-center gap-12 py-14 md:grid-cols-[1.05fr_1fr] md:py-24">
+        <div className="container grid items-center gap-12 py-14 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:py-24">
           <div>
             {badge}
             <h1 className="tpl-title mt-5 text-4xl md:text-6xl">{title}</h1>
@@ -125,7 +130,7 @@ export function SiteHero(props: Props) {
             <span>Édition {new Date().getFullYear()}</span><Stats {...props} className="!text-xs !gap-x-5" />
           </div>
           <h1 className="tpl-title mt-8 text-5xl md:text-8xl">{title}</h1>
-          <div className="mt-10 grid gap-10 border-t border-[var(--line)] pt-10 md:grid-cols-[1fr_1.4fr]">
+          <div className="mt-10 grid gap-10 border-t border-[var(--line)] pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
               <p className="text-xl leading-relaxed md:text-2xl">{tagline}</p>
               <div className="mt-8"><Ctas cta={cta} contactHref={contactHref} /></div>
@@ -157,7 +162,7 @@ export function SiteHero(props: Props) {
       <section className="px-3 pt-3 md:px-5 md:pt-5">
         <div className="relative isolate overflow-hidden rounded-[var(--radius)] bg-[var(--brand)] text-[var(--on-brand)]">
           <div aria-hidden className="tpl-deco tpl-deco-arcs opacity-60 mix-blend-overlay" />
-          <div className="grid items-center gap-10 px-6 py-14 md:grid-cols-[1.3fr_1fr] md:px-14 md:py-20">
+          <div className="grid items-center gap-10 px-6 py-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:px-14 md:py-20">
             <div>
               <p className="text-sm font-semibold opacity-80">Vendeur certifié, paiement sécurisé</p>
               <h1 className="tpl-title mt-4 text-5xl md:text-8xl">{title}</h1>
