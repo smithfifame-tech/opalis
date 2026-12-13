@@ -1,5 +1,6 @@
 'use server';
 import bcrypt from 'bcryptjs';
+import QRCode from 'qrcode';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -19,8 +20,7 @@ export async function startTwofaAction(): Promise<R> {
   if (full?.totp_enabled) return { error: 'La double authentification est déjà activée.' };
   const secret = newTotpSecret();
   await store().update('users', { eq: { id: u.id } }, { totp_secret: seal(secret), totp_enabled: false });
-  const QR = (await import('qrcode')).default;
-  const qr = await QR.toDataURL(otpauthUri(secret, u.email), { margin: 1, width: 220, errorCorrectionLevel: 'M' });
+  const qr = await QRCode.toDataURL(otpauthUri(secret, u.email), { margin: 1, width: 220, errorCorrectionLevel: 'M' });
   return { secret: secret.replace(/(.{4})/g, '$1 ').trim(), qr };
 }
 
