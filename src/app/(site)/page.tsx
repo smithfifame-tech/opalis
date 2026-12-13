@@ -49,8 +49,8 @@ export default async function HomePage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={HERO_VIDEO.mobile} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover md:hidden" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={HERO_VIDEO.poster} alt="" aria-hidden className="absolute inset-0 -z-30 hidden h-full w-full object-cover md:block" />
-        <video className="absolute inset-0 -z-20 hidden h-full w-full object-cover md:block motion-reduce:!hidden"
+        <img src={HERO_VIDEO.poster} alt="" aria-hidden className="absolute inset-0 -z-30 hidden h-full w-full object-cover object-[50%_22%] md:block" />
+        <video className="absolute inset-0 -z-20 hidden h-full w-full object-cover object-[50%_22%] md:block motion-reduce:!hidden"
           autoPlay muted loop playsInline preload="metadata" poster={HERO_VIDEO.poster} aria-hidden>
           <source src={HERO_VIDEO.src} type="video/mp4" />
         </video>
@@ -161,7 +161,7 @@ export default async function HomePage() {
                 {pro.plans.map((p) => (
                   <div key={p.months} className="rounded-xl bg-white/10 p-3 text-center">
                     <p className="text-xs text-white/60">{planLabel[p.months] ?? `${p.months} mois`}</p>
-                    <p className="font-display mt-1 text-lg font-semibold">{formatPrice(p.price)}</p>
+                    <p className="font-display mt-1 whitespace-nowrap text-[15px] font-semibold sm:text-base">{formatPrice(p.price)}</p>
                   </div>
                 ))}
               </div>

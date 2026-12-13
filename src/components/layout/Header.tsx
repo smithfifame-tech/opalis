@@ -73,7 +73,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
               </div>
             </div>
             {NAV.slice(1).map((n) => (
-              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={clsx('nav-link rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', active(n.href) ? 'text-violet-deep font-medium' : 'text-ink')}>{n.label}</Link>
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={clsx('nav-link whitespace-nowrap rounded-md px-3 py-2 text-[15px] transition-colors hover:text-violet', active(n.href) ? 'text-violet-deep font-medium' : 'text-ink')}>{n.label}</Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
