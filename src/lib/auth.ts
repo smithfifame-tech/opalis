@@ -70,25 +70,70 @@ export async function login(emailRaw: string, password: string, ctx: { ip?: stri
   if (u.totp_enabled && u.totp_secret) {
     const code = (ctx.code ?? '').trim();
     if (!code) return { twofa: true };
-    const { verifyTotp, hashRecovery } = await import('./totp');
-    const { open } = await import('./secrets');
-    let ok = verifyTotp(open(u.totp_secret), code);
-    if (!ok && /[A-Za-z]/.test(code)) {
-      // Code de secours (usage unique)
-      const h = hashRecovery(code);
-      const left = (u.recovery_codes ?? []).filter((x) => x !== h);
-      if (left.length < (u.recovery_codes ?? []).length) {
-        ok = true;
-        await store().update('users', { eq: { id: u.id } }, { recovery_codes: left });
-        await logSecurity('twofa_recovery_used', { ip, email, userId: u.id, detail: { left: left.length } });
-      }
-    }
-    if (!ok) { await afterLoginFail(email, ip, '2fa'); throw new HttpError(401, 'Code de vérification incorrect ou expiré.'); }
+    if (!(await checkSecondFactor(u, code, ip))) { await afterLoginFail(email, ip, '2fa'); throw new HttpError(401, 'Code de vérification incorrect ou expiré.'); }
   }
   await startSession(u);
   await afterLoginOk(u, ip, ctx.ua ?? '').catch((e) => console.error('[auth] afterLoginOk', e));
   await linkGuestPurchases(u);
   return { user: toPublic(u) };
+}
+
+/** Vérifie le code à 6 chiffres (ou un code de secours, utilisable une seule fois). */
+async function checkSecondFactor(u: User, code: string, ip: string) {
+  const { verifyTotp, hashRecovery } = await import('./totp');
+  const { open } = await import('./secrets');
+  if (u.totp_secret && verifyTotp(open(u.totp_secret), code)) return true;
+  if (!/[A-Za-z]/.test(code)) return false;
+  const h = hashRecovery(code);
+  const left = (u.recovery_codes ?? []).filter((x) => x !== h);
+  if (left.length === (u.recovery_codes ?? []).length) return false;
+  await store().update('users', { eq: { id: u.id } }, { recovery_codes: left });
+  const { logSecurity } = await import('./guard');
+  await logSecurity('twofa_recovery_used', { ip, email: u.email, userId: u.id, detail: { left: left.length } });
+  return true;
+}
+
+/** Connexion ou inscription avec Google (adresse vérifiée par Google). */
+export async function loginWithGoogle(p: { sub: string; email: string; name: string }, ctx: { ip: string; ua: string }): Promise<LoginResult> {
+  const { beforeLogin, afterLoginOk, logSecurity, assertCanRegister } = await import('./guard');
+  await beforeLogin(p.email, ctx.ip);
+  const s = store();
+  let u = (await s.findOne('users', { google_sub: p.sub })) ?? (await s.findOne('users', { email: p.email }));
+  if (u?.google_sub && u.google_sub !== p.sub) throw new HttpError(409, 'Cette adresse est déjà liée à un autre compte Google.');
+  if (!u) {
+    await assertCanRegister(ctx.ip);
+    u = await s.insert('users', { email: p.email, name: p.name || p.email.split('@')[0], phone: null, password_hash: '!', role: 'customer', status: 'active', newsletter: false, avatar_seed: Math.floor(Math.random() * 6), last_login_at: null, google_sub: p.sub });
+    await logSecurity('register', { ip: ctx.ip, email: p.email, userId: u.id, detail: { via: 'google' } });
+  } else if (!u.google_sub) {
+    [u] = await s.update('users', { eq: { id: u.id } }, { google_sub: p.sub });
+  }
+  if (u.status !== 'active') throw new HttpError(403, 'Ce compte est suspendu. Contactez le support.');
+  if (u.totp_enabled && u.totp_secret) {
+    const { signPending2fa, PENDING_COOKIE } = await import('./session');
+    (await cookies()).set(PENDING_COOKIE, await signPending2fa(u.id), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 300 });
+    return { twofa: true };
+  }
+  await startSession(u);
+  await afterLoginOk(u, ctx.ip, ctx.ua).catch(() => {});
+  await linkGuestPurchases(u);
+  return { user: toPublic(u) };
+}
+
+/** Deuxième étape après Google : code de double authentification. */
+export async function completePending2fa(code: string, ctx: { ip: string; ua: string }) {
+  const { verifyPending2fa, PENDING_COOKIE } = await import('./session');
+  const jar = await cookies();
+  const sub = await verifyPending2fa(jar.get(PENDING_COOKIE)?.value);
+  if (!sub) throw new HttpError(401, 'La vérification a expiré. Reconnectez-vous avec Google.');
+  const u = await store().get('users', sub);
+  if (!u || u.status !== 'active') throw new HttpError(403, 'Compte indisponible.');
+  const { beforeLogin, afterLoginFail, afterLoginOk } = await import('./guard');
+  await beforeLogin(u.email, ctx.ip);
+  if (!(await checkSecondFactor(u, code.trim(), ctx.ip))) { await afterLoginFail(u.email, ctx.ip, '2fa'); throw new HttpError(401, 'Code de vérification incorrect ou expiré.'); }
+  jar.delete(PENDING_COOKIE);
+  await startSession(u);
+  await afterLoginOk(u, ctx.ip, ctx.ua).catch(() => {});
+  return toPublic(u);
 }
 
 /** Déconnecte toutes les sessions ouvertes d'un compte (sur tous les appareils). */
@@ -143,7 +188,8 @@ async function linkGuestPurchases(u: User) {
 
 export async function changePassword(userId: string, current: string, next: string) {
   const u = await store().get('users', userId);
-  if (!u || !(await bcrypt.compare(current, u.password_hash))) throw new HttpError(401, 'Mot de passe actuel incorrect.');
+  // Compte créé avec Google : pas d'ancien mot de passe, il en définit un.
+  if (!u || (u.password_hash !== '!' && !(await bcrypt.compare(current, u.password_hash)))) throw new HttpError(401, 'Mot de passe actuel incorrect.');
   const { passwordProblem, logSecurity } = await import('./guard');
   const weak = passwordProblem(next, u.email, u.name);
   if (weak) throw new HttpError(422, weak);

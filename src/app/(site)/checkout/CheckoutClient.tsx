@@ -86,7 +86,7 @@ export function CheckoutClient({ user, mode }: { user: { name: string; email: st
           <div className="space-y-6">
             <section className="card p-6 md:p-8">
               <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">1. Identification</h2>
-                {!user && <Link href="/connexion?next=/checkout" className="text-sm font-medium text-violet hover:underline">J’ai déjà un compte</Link>}</div>
+</div>
               {user ? (
                 <div className="mt-5 flex items-center gap-4 rounded-lg bg-violet-50 p-4">
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-violet font-semibold text-white">{user.name[0]}</span>

@@ -10,6 +10,8 @@ export interface User {
   session_version?: number; locked_until?: string | null;
   /** Double authentification (application d'authentification, code à 6 chiffres) */
   totp_secret?: string | null; totp_enabled?: boolean; recovery_codes?: string[] | null;
+  /** Identifiant Google (connexion avec Google) */
+  google_sub?: string | null;
 }
 
 export interface Category {

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, verifySession } from './lib/session';
 
-/* Première barrière (Edge) : sessions requises pour l'espace client, les lecteurs et l'administration.
+/* Première barrière (Edge) : sessions requises pour l'espace client, les lecteurs, l'administration
+   et le paiement (un compte est obligatoire avant tout achat).
    Les pages revérifient côté serveur (rôle, statut du compte, droits sur le produit). */
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -27,4 +28,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/compte/:path*', '/admin/:path*', '/lecteur/:path*', '/s/:path*'] };
+export const config = { matcher: ['/compte/:path*', '/admin/:path*', '/lecteur/:path*', '/s/:path*', '/checkout', '/checkout/:path*', '/acheter/:path*'] };

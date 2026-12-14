@@ -148,6 +148,7 @@ export async function configStatus() {
     { key: 'storage', label: 'Stockage des fichiers', ok: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.SUPABASE_BUCKET), detail: process.env.BLOB_READ_WRITE_TOKEN || process.env.SUPABASE_BUCKET ? 'Actif' : 'Aucun stockage : les fichiers envoyés par les vendeurs ne sont pas conservés', href: null, severity: 'critical' as IssueSeverity },
     { key: 'secret', label: 'Clé de sécurité', ok: Boolean(process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 32), detail: process.env.AUTH_SECRET ? (process.env.AUTH_SECRET.length >= 32 ? 'Actif' : 'AUTH_SECRET trop courte (32 caractères minimum)') : 'AUTH_SECRET absente', href: null, severity: 'critical' as IssueSeverity },
     { key: 'ai', label: 'Analyse par l’IA', ok: aiEnabled(), detail: aiEnabled() ? 'Active' : 'ANTHROPIC_API_KEY absente : l’assistant utilise ses règles intégrées', href: null, severity: 'low' as IssueSeverity },
+    { key: 'google', label: 'Connexion avec Google', ok: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET), detail: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? 'Bouton « Continuer avec Google » actif' : 'Facultatif : ajoutez GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans Vercel', href: null, severity: 'info' as IssueSeverity },
     { key: 'cron', label: 'Contrôle de minuit', ok: Boolean(process.env.CRON_SECRET), detail: process.env.CRON_SECRET ? 'Chaque nuit à minuit (heure du Bénin) : contrôle complet, sécurité et corrections automatiques' : 'CRON_SECRET absente', href: null, severity: 'low' as IssueSeverity },
     { key: 'site', label: 'Adresse du site', ok: /^https:\/\//.test(site), detail: site, href: null, severity: 'medium' as IssueSeverity },
   ];
@@ -160,7 +161,7 @@ export async function deepChecks(note: Note) {
 
   // 1. Configuration
   for (const c of await configStatus()) {
-    if (c.ok || c.key === 'ai') continue;
+    if (c.ok || c.key === 'ai' || c.key === 'google') continue;
     await note({ kind: 'config', severity: c.severity, source: 'scan', title: `Configuration : ${c.label}`, message: c.detail, path: c.href, key: `config|${c.key}` });
   }
 
